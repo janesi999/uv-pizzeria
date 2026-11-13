@@ -49,7 +49,8 @@ def next_statuses(order: Order) -> list[str]:
     pickup = order.type != "rozvoz"
     table = {
         "caka_na_schvalenie": ["prijata", "zamietnuta", "zrusena"],
-        "prijata": ["pecie_sa", "zrusena"],
+        # webovú objednávku (možný žart) smie pizzeria zamietnuť aj po prijatí – kým sa nepečie
+        "prijata": ["pecie_sa"] + (["zamietnuta"] if order.source == "web" else []) + ["zrusena"],
         "pecie_sa": ["upecena", "zrusena"],
         "upecena": ["vydana" if pickup else "na_ceste", "zrusena"],
         "na_ceste": ["dorucena"],
@@ -58,17 +59,31 @@ def next_statuses(order: Order) -> list[str]:
 
 
 def pult_actions(order: Order) -> list[str]:
-    """Čo smie pult. Objednávku na čas schvaľuje kuchyňa – pult ju môže len zrušiť
-    (a pri návrhu iného času zapísať odpoveď zákazníka, viď accept/decline_proposal)."""
-    if order.status == "caka_na_schvalenie":
-        return ["zrusena"]
+    """Čo smie pult. Objednávku na čas schvaľuje kuchyňa – pult ju môže len zrušiť, webovú aj zamietnuť
+    (a pri návrhu iného času zapísať odpoveď zákazníka, viď accept/decline_proposal).
+    Veľkú webovú objednávku „čo najskôr“ môže schváliť aj pult."""
+    if order.status == "caka_na_schvalenie" and not order.size_check:
+        return (["zamietnuta"] if order.source == "web" else []) + ["zrusena"]
     return next_statuses(order)
+
+
+def web_limits(db: Session, data: OrderIn) -> dict[str, str]:
+    """Ochrana proti žartom: max. počet pízz vo webovej objednávke. Na pult sa nevzťahuje."""
+    from app.services import settings as settings_svc
+    s = settings_svc.get_all(db)
+    if sum(i.qty for i in data.items) > s["web_max_pizz"]:
+        return {"items": f"Pri väčšej objednávke nám zavolajte: {s['telefon']}"}
+    return {}
 
 
 def change_status(db: Session, order: Order, to: str, user_name: str | None = None,
                   user_id: int | None = None, note: str | None = None) -> None:
     if to not in next_statuses(order):
         raise OrderError(f"Zmena stavu {order.status} → {to} nie je povolená")
+    if order.status == "caka_na_schvalenie" and to == "prijata" and order.requested_time is None:
+        # schválená veľká objednávka „čo najskôr“: odhad sa počíta od schválenia, nie od odoslania
+        est = timing.estimate(db, order.type, order.delivery_minutes, order.pizza_count)
+        order.estimated_time = local_to_utc(est.ready_at_local)
     order.events.append(OrderEvent(from_status=order.status, to_status=to, user_id=user_id,
                                    user_name=user_name, note=note))
     order.status = to
@@ -209,6 +224,10 @@ def create_order(db: Session, data: OrderIn, created_by: str | None = None,
             customer.last_zone_id = data.zone_id
 
     status = "caka_na_schvalenie" if data.requested_time else "prijata"
+    if data.source == "web" and not data.requested_time:
+        from app.services import settings as settings_svc
+        if sum(i.qty for i in data.items) > settings_svc.get(db, "web_schvalenie_nad_pizz"):
+            status = "caka_na_schvalenie"  # veľkú webovú objednávku najprv potvrdí pult alebo kuchyňa
     est = estimate_for(db, data, priced)  # pred pridaním objednávky – pec ešte nepozná jej pizze
     requested = local_to_utc(_requested_dt(data.requested_time)) if data.requested_time else None
     estimated = requested or local_to_utc(est.ready_at_local)

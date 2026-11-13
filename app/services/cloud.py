@@ -133,6 +133,7 @@ def create_web_order(db: Session, data: WebOrderIn) -> OutboxOrder:
     if not st.accepting:
         raise CloudError(st.message, 503)
     fields = order_svc.validate(data)
+    fields.update(order_svc.web_limits(db, data))
     if not data.consent:
         fields["consent"] = "Bez súhlasu so spracovaním údajov objednávku nemôžeme prijať"
     if fields:

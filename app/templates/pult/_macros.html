@@ -43,6 +43,8 @@
                 hx-confirm="Zákazník nesúhlasí – objednávka #{{ o.daily_number }} sa zruší. Pokračovať?">Nesúhlasí (zrušiť)</button>
       </div>
     </div>
+  {% elif o.size_check %}
+    <div class="waiting {{ 'overdue' if overdue }}">Veľká webová objednávka ({{ o.pizza_count }} pízz) – over ju telefonicky{% if o.phone %} (<a href="tel:{{ o.phone }}">{{ o.phone }}</a>){% endif %} a schváľ alebo zamietni{% if now %} · {{ ((now - o.created_at).total_seconds() // 60)|int }} min{% endif %}</div>
   {% elif o.status == 'caka_na_schvalenie' %}
     <div class="waiting {{ 'overdue' if overdue }}">Čaká na schválenie kuchyňou{% if now %} · {{ ((now - o.created_at).total_seconds() // 60)|int }} min{% endif %}</div>
   {% endif %}
@@ -60,7 +62,8 @@
             hx-post="/pult/objednavka/{{ o.id }}/stav"
             hx-vals='{"to": "{{ to }}", "view": "{{ view }}"}'
             {% if view == 'list' %}hx-target="#orders"{% endif %}
-            {% if to in ('zrusena', 'zamietnuta') %}hx-confirm="{{ ACTION_LABELS[to] }} objednávku #{{ o.daily_number }}?"{% endif %}>
+            {# webovú objednávku (žart) treba vedieť zamietnuť jedným ťuknutím #}
+            {% if to == 'zrusena' or (to == 'zamietnuta' and o.source != 'web') %}hx-confirm="{{ ACTION_LABELS[to] }} objednávku #{{ o.daily_number }}?"{% endif %}>
       {{ ACTION_LABELS[to] }}
     </button>
   {% endfor %}

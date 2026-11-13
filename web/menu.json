@@ -1189,7 +1189,7 @@
    },
    "pi": {
     "open": "10:00",
-    "close": "22:45",
+    "close": "23:45",
     "closed": false
    },
    "so": {
@@ -1206,7 +1206,9 @@
   "zakladna_priprava_min": 10,
   "kapacita_pece": 6,
   "cas_pecenia_min": 8,
-  "manualne_navysenie_min": 0
+  "manualne_navysenie_min": 0,
+  "web_max_pizz": 10,
+  "web_schvalenie_nad_pizz": 5
  },
- "generated_at": "2026-11-13T23:00+01:00"
+ "generated_at": "2026-11-13T23:08+01:00"
 }

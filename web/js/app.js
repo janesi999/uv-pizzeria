@@ -195,6 +195,11 @@ document.addEventListener("alpine:init", () => {
       else this.cart = this.cart.map((x) => (x.key === it.key ? { ...x, qty: Math.min(q, 50) } : x));
     },
     removeItem(it) { this.cart = this.cart.filter((x) => x.key !== it.key); },
+    // ---- ochrana proti žartom (limity z nastavení pizzerie) ----
+    get maxPizzas() { return this.settings?.web_max_pizz ?? Infinity; },
+    get overMax() { return this.cartCount > this.maxPizzas; },
+    get overMaxMessage() { return `Pri väčšej objednávke nám zavolajte: ${this.settings?.telefon || ""}`; },
+    get needsApproval() { return this.cartCount > (this.settings?.web_schvalenie_nad_pizz ?? Infinity); },
     get zone() { return this.form.zone_id ? this.cat.zones.get(Number(this.form.zone_id)) : null; },
     get priced() {
       if (!this.cat || !this.cart.length) return null;
@@ -215,6 +220,7 @@ document.addEventListener("alpine:init", () => {
       const f = this.form;
       if (!this.cart.length) e.cart = "Košík je prázdny.";
       if (this.priced?.error) e.cart = this.priced.error;
+      if (this.overMax) e.cart = this.overMaxMessage;
       if (!f.name.trim()) e.name = "Zadajte meno.";
       if (!isValidPhone(normalizePhone(f.phone))) e.phone = "Zadajte platné telefónne číslo, napr. 0904 123 456.";
       if (f.type === "rozvoz") {
@@ -331,8 +337,10 @@ document.addEventListener("alpine:init", () => {
         odoslana: ["Odoslaná", "Čakáme, kým objednávku prevezme pizzeria…", "wait"],
         neprijata: ["Neprijatá", `Objednávku sa nepodarilo prijať${s.error ? ": " + s.error : ""}. Zavolajte nám, prosím: ${phone}`, "bad"],
         caka_na_schvalenie: s.proposed_time
-          ? ["Navrhujeme iný čas", `Na ${s.requested_time} to nestihneme, vieme o ${s.proposed_time}. Zavoláme vám.`, "wait"]
-          : ["Čaká na potvrdenie času", `Objednávka${n} na ${s.requested_time} – kuchyňa ešte potvrdzuje čas.`, "wait"],
+          ? ["Navrhujeme iný čas", `${s.requested_time ? "Na " + s.requested_time + " to nestihneme, vieme" : "Vieme ju pripraviť"} o ${s.proposed_time}. Zavoláme vám.`, "wait"]
+          : s.requested_time
+            ? ["Čaká na potvrdenie času", `Objednávka${n} na ${s.requested_time} – kuchyňa ešte potvrdzuje čas.`, "wait"]
+            : ["Čaká na potvrdenie", `Väčšiu objednávku${n} pred prípravou potvrdzujeme – môžeme vám zavolať.`, "wait"],
         prijata: ["Prijatá", `Objednávka${n} je prijatá. ${s.requested_time ? "Na " + s.requested_time : "Odhad: " + (s.estimated_time || "")}.`, "ok"],
         pecie_sa: ["Pečieme", `Objednávka${n} sa práve pečie.`, "ok"],
         upecena: ["Upečená", t.type === "rozvoz" ? `Objednávka${n} je hotová, kuriér čoskoro vyrazí.` : `Objednávka${n} je hotová – môžete si ju vyzdvihnúť.`, "ok"],

@@ -96,6 +96,11 @@ class Order(Base):
         return t - timedelta(minutes=self.delivery_minutes or 0)
 
     @property
+    def size_check(self) -> bool:
+        """Veľká webová objednávka „čo najskôr“ čaká na potvrdenie pultom alebo kuchyňou."""
+        return self.status == "caka_na_schvalenie" and self.source == "web" and self.requested_time is None
+
+    @property
     def awaiting_customer(self) -> bool:
         """Kuchyňa navrhla iný čas a čaká sa na odpoveď zákazníka."""
         return self.status == "caka_na_schvalenie" and self.proposed_time is not None

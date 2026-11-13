@@ -3,7 +3,7 @@
 {% if error %}<p class="alert">{{ error }}</p>{% endif %}
 {% for o in overdue %}
   <p class="alert overdue-alert">⚠ Objednávka <a href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a>
-    na {{ o.requested_time|hhmm }} čaká na schválenie kuchyňou už {{ ((now - o.created_at).total_seconds() // 60)|int }} min – pripomeň to kuchyni.</p>
+    {% if o.requested_time %}na {{ o.requested_time|hhmm }} čaká na schválenie kuchyňou{% else %}(veľká webová) čaká na schválenie{% endif %} už {{ ((now - o.created_at).total_seconds() // 60)|int }} min – pripomeň to kuchyni.</p>
 {% endfor %}
 {% set any_active = groups|map(attribute=1)|map('length')|sum %}
 {% if not any_active %}

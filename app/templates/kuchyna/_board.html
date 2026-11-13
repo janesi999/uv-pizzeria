@@ -9,6 +9,7 @@
     <article class="ticket status-{{ o.status }}">
       <header>
         <span class="tnum">#{{ o.daily_number }}</span>
+        {% if o.source == 'web' %}<span class="tweb">WEB</span>{% endif %}
         <span class="ttype">
           {% if o.type == 'na_mieste' %}Na mieste{% if o.table_number %} · stôl {{ o.table_number }}{% endif %}
           {% elif o.type == 'osobny_odber' %}Osobný odber
@@ -22,6 +23,7 @@
         </span>
       </header>
       {% if o.awaiting_customer %}<div class="tflag customer">Navrhnuté {{ o.proposed_time|hhmm }} – čaká sa na zákazníka</div>
+      {% elif o.size_check %}<div class="tflag approval">Veľká webová objednávka · {{ o.pizza_count }} pízz – potvrdiť · {{ age_min(o) }} min</div>
       {% elif o.status == 'caka_na_schvalenie' %}<div class="tflag approval">Čaká na schválenie · {{ age_min(o) }} min</div>
       {% elif o.status == 'pecie_sa' %}<div class="tflag baking">Pečie sa</div>{% endif %}
       <ul class="pizzas">
@@ -57,11 +59,11 @@
         <button type="button" class="kbtn act act-{{ to }}"
                 hx-post="/kuchyna/objednavka/{{ o.id }}/stav" hx-vals='{"to": "{{ to }}"}'
                 hx-target="#board" hx-disabled-elt="this"
-                {% if to == 'zamietnuta' %}hx-confirm="Zamietnuť objednávku #{{ o.daily_number }}?"{% endif %}>
+                {% if to == 'zamietnuta' and o.source != 'web' %}hx-confirm="Zamietnuť objednávku #{{ o.daily_number }}?"{% endif %}>
           {{ labels[to] }}
         </button>
         {% endfor %}
-        {% if o.status == 'caka_na_schvalenie' and not o.awaiting_customer %}
+        {% if o.status == 'caka_na_schvalenie' and not o.awaiting_customer and not o.size_check %}
         <button type="button" class="kbtn act act-propose" data-propose="{{ o.id }}"
                 data-num="{{ o.daily_number }}" data-req="{{ o.requested_time|hhmm }}"
                 data-suggest="{{ suggest(o)|join(',') }}">Iný čas…</button>

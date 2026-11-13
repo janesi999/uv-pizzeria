@@ -149,7 +149,7 @@
      class="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
   <button type="button" @click="cartOpen = true"
           class="max-w-3xl mx-auto w-full flex items-center justify-between rounded-2xl bg-brand text-white px-5 py-4 font-bold shadow-xl active:scale-[.99]">
-    <span x-text="'Košík (' + cartCount + ')'"></span>
+    <span x-text="'Košík (' + cartCount + ')' + (overMax ? ' – zavolajte nám' : '')"></span>
     <span x-text="priced && !priced.error ? eur(priced.subtotal_cents) : ''"></span>
   </button>
 </div>
@@ -326,6 +326,12 @@
         </template>
       </ul>
       <p x-show="!cart.length" class="text-stone-500">Košík je prázdny.</p>
+      <p x-show="overMax" class="rounded-xl bg-amber-50 border border-amber-300 text-amber-900 p-3 font-semibold">
+        <span x-text="overMaxMessage"></span> <a :href="phoneHref" class="underline">Zavolať</a>
+      </p>
+      <p x-show="!overMax && needsApproval && form.timeMode === 'asap'" class="text-stone-600 text-xs">
+        Väčšie objednávky pred prípravou potvrdzujeme – môžeme vám zavolať.
+      </p>
       <p x-show="err('cart')" data-error class="text-brand font-semibold" x-text="err('cart')"></p>
 
       <!-- typ -->

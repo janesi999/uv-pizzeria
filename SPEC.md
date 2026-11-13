@@ -50,6 +50,7 @@ Používa obsluha aj čašníčky.
 - **Pohľad na balenie:** pri upečenej objednávke jasný súpis, čo ide do ktorej krabice (pizza, prílohy, dresingy, poznámka), a súhrn na odovzdanie kuriérovi (adresa, telefón, suma, spôsob platby).
 - Upozornenie na nové webové objednávky (zvuk + vizuálne).
 - Upozornenie, ak objednávku na čas nikto v kuchyni neschválil do 10 minút.
+- **Webovú objednávku zamietne jedným ťuknutím** (bez potvrdzovacieho okna), kým sa nezačne piecť. **Veľkú webovú objednávku** (viď 4.4) môže schváliť.
 
 ### 4.2 Kuchyňa (tablet, rola `pekar`)
 - **Veľké písmo**, čitateľné z diaľky, ovládanie veľkými tlačidlami.
@@ -59,12 +60,14 @@ Používa obsluha aj čašníčky.
 - Objednávky zoradené podľa času, kedy majú byť hotové. Pri každej: číslo objednávky, pizze, zmeny (prílohy, iný základ, cesto, pol na pol, prekladaná), poznámka.
 - Tlačidlá: „Pečie sa“ → „Upečené“.
 - Schvaľovanie objednávok na konkrétny čas: **Schváliť / Zamietnuť / Navrhnúť iný čas**.
+- **Webovú objednávku zamietne jedným ťuknutím**, kým sa nezačne piecť. Veľkú webovú objednávku (viď 4.4) môže schváliť.
 - Zvukové upozornenie pri novej objednávke a pri objednávke čakajúcej na schválenie.
 
 ### 4.3 Admin (rola `admin`)
 - Správa pízz, príloh, príplatkov, zón rozvozu (cena dopravy, minimálna objednávka, čas rozvozu).
 - Dostupnosť položiek (vypredané → na webe sa nedá objednať).
 - Nastavenia odhadu času, otváracie hodiny, vypínač „prijímame web objednávky“.
+- Limity webových objednávok: **max. počet pízz** (predvolene 10) a **počet pízz, nad ktorý sa webová objednávka najprv schvaľuje** (predvolene 5).
 - Používatelia a PIN kódy.
 - Jednoduchý prehľad dňa (počet objednávok, tržba podľa spôsobu platby).
 
@@ -76,6 +79,11 @@ Používa obsluha aj čašníčky.
 - Platba u kuriéra / pri odbere: **karta, hotovosť, stravenky**.
 - Meno, telefón, adresa, poznámka, súhlas so spracovaním osobných údajov.
 - Mimo otváracích hodín a pri výpadku lokálneho servera objednávanie vypnuté s vysvetlením.
+- **Ochrana proti žartom:**
+  - Webová objednávka môže mať najviac **nastaviteľný počet pízz** (predvolene 10, súčet kusov). Nad limit web ukáže „Pri väčšej objednávke nám zavolajte: +421 904 877 087“ a **server ju odmietne aj pri priamom volaní API**.
+  - Webová objednávka **nad nastaviteľný počet pízz** (predvolene 5) ide do `caka_na_schvalenie` aj keď je „čo najskôr“. Potvrdí ju pult alebo kuchyňa (napr. po telefonickom overení); odhad času sa počíta od schválenia.
+  - Pult aj pekár môžu webovú objednávku **zamietnuť jedným ťuknutím**, kým sa nezačne piecť (`caka_na_schvalenie` alebo `prijata`). Zákazník na webe uvidí „Zamietnutá – zavolajte nám“.
+  - Na pult (telefón, objednávky v pizzerii) sa tieto limity nevzťahujú.
 
 ## 5. Menu a pravidlá cien
 
@@ -131,8 +139,9 @@ caka_na_schvalenie ─┬─> zamietnuta
                     │
                     └─> zrusena   (možné pred stavom na_ceste)
 ```
-- Objednávky „čo najskôr“ idú rovno do `prijata`.
+- Objednávky „čo najskôr“ idú rovno do `prijata` – okrem **veľkých webových objednávok** (viď 4.4), tie idú do `caka_na_schvalenie`.
 - Objednávky na konkrétny čas idú do `caka_na_schvalenie`.
+- Webovú objednávku možno zamietnuť aj zo stavu `prijata` (`prijata` → `zamietnuta`), kým sa nezačne piecť.
 - Pri osobnom odbere a na mieste sa `na_ceste` preskočí (`upecena` → `vydana`).
 - Každá zmena sa zapíše do `order_events`.
 
