@@ -8,8 +8,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import AppMode, get_settings
-from app import web_auth
-from app.db import get_db
+from app import db_check, web_auth
+from app.db import engine, get_db
 from app.routers import admin, admin_users, api, auth, kuchyna, live, pult, pwa
 from app.templating import templates
 
@@ -18,6 +18,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="UV Pizzeria", debug=settings.debug)
     app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+    db_check.install(app)
+    db_check.warn_if_outdated(engine)
 
     app.include_router(api.router)
     if settings.app_mode == AppMode.local:
