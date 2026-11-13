@@ -1,0 +1,125 @@
+/* Pult – doplnky k admin.css (premenné farieb sú tam). */
+:root { --warn: #8a4a00; --warn-bg: #fdecd8; --accent-bg: #f3e3e1; }
+@media (prefers-color-scheme: dark) { :root { --warn: #f2b36b; --warn-bg: #3a2a17; --accent-bg: #3b2321; } }
+
+main.wide { max-width: 90rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.push-right { margin-left: auto; }
+.btn.big { font-size: 1.1rem; padding: .8rem 1.4rem; min-height: 52px; }
+.btn.full { width: 100%; }
+.btn.sm { min-height: 40px; min-width: 40px; padding: .4rem .7rem; }
+.warn { background: var(--warn-bg); color: var(--warn); padding: .6rem .9rem; border-radius: 10px; }
+.tag.strong { background: var(--accent-bg); color: var(--brand); font-weight: 600; }
+
+.badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.badge.time { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.badge.web { background: var(--brand); color: var(--brand-text); border-color: transparent; }
+.badge.status-zrusena, .badge.status-zamietnuta { color: var(--err); }
+.badge.status-dorucena, .badge.status-vydana { color: var(--ok); }
+
+/* ---- zoznam objednávok ---- */
+.status-group { margin-bottom: 1.5rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: .75rem; }
+.order-card { background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--muted);
+  border-radius: 12px; padding: .75rem .9rem; display: flex; flex-direction: column; gap: .4rem; }
+.order-card.type-rozvoz { border-left-color: var(--brand); }
+.order-card.type-osobny_odber { border-left-color: #2f6fb3; }
+.order-card.type-na_mieste { border-left-color: var(--ok); }
+.order-card.status-caka_na_schvalenie { box-shadow: 0 0 0 2px var(--warn) inset; }
+.order-card header { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.order-card .num { font-size: 1.5rem; font-weight: 800; text-decoration: none; color: var(--text); margin-right: .2rem; }
+.order-card .created { margin-left: auto; color: var(--muted); font-size: .85rem; }
+.order-card .who { display: flex; flex-wrap: wrap; gap: .2rem .7rem; }
+.order-card .addr { width: 100%; color: var(--muted); font-size: .92rem; }
+.order-card .sum { font-weight: 700; }
+.order-card footer { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; padding-top: .3rem; }
+.order-card footer .btn.primary { flex: 1; }
+.order-note { background: var(--warn-bg); color: var(--warn); padding: .35rem .6rem; border-radius: 8px; font-size: .92rem; }
+
+.item { padding: .15rem 0; }
+.item-title .price { float: right; font-variant-numeric: tabular-nums; }
+.mods { display: flex; flex-wrap: wrap; gap: .25rem; margin: .15rem 0 0 1.4rem; }
+.mod { font-size: .82rem; padding: 0 .4rem; border-radius: 6px; background: var(--bg); color: var(--muted); }
+.mod.surcharge { background: var(--accent-bg); color: var(--brand); }
+.item-note { font-size: .88rem; color: var(--warn); margin-left: 1.4rem; }
+
+/* ---- detail ---- */
+.detail-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; }
+dl.totals { margin-top: .75rem; border-top: 1px solid var(--line); padding-top: .6rem; }
+dl.totals dd { text-align: right; font-variant-numeric: tabular-nums; }
+.history { list-style: none; padding: 0; margin: 0; }
+.history li { padding: .2rem 0; }
+
+/* ---- balenie ---- */
+.boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.box { background: var(--surface); border: 2px dashed var(--line); border-radius: 12px; padding: .8rem 1rem; }
+.box-head { font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.box-pizza { font-size: 1.35rem; font-weight: 800; margin: .2rem 0 .4rem; }
+.box-mods { margin: 0; padding-left: 1.1rem; font-size: 1.05rem; }
+.box-dress { margin-top: .4rem; padding: .35rem .6rem; border-radius: 8px; background: var(--accent-bg); color: var(--brand); }
+.box .item-note { margin: .4rem 0 0; font-size: 1rem; }
+.handover dl.big { font-size: 1.2rem; }
+@media print {
+  .topbar, .noprint { display: none !important; }
+  body { background: #fff; color: #000; }
+  .box { break-inside: avoid; border-color: #999; }
+}
+
+/* ---- nová objednávka ---- */
+.new-order { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) {
+  .new-order { grid-template-columns: minmax(0, 1.25fr) minmax(22rem, 1fr); align-items: start; }
+  .order-pane { position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+}
+#pizza-filter { margin-bottom: .75rem; font-size: 1.05rem; }
+.pizza-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; }
+.pizza-btn { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 0 .5rem; text-align: left;
+  padding: .6rem .7rem; min-height: 64px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--text); font: inherit; cursor: pointer; }
+.pizza-btn:active { transform: scale(.97); }
+.pizza-btn .pnum { grid-row: span 2; font-size: 1.5rem; font-weight: 800; color: var(--brand); align-self: center; min-width: 1.6em; }
+.pizza-btn .pname { font-weight: 600; line-height: 1.2; }
+.pizza-btn .pprice { font-size: .85rem; color: var(--muted); }
+.pizza-btn.soldout { opacity: .4; cursor: not-allowed; }
+
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: .75rem; }
+.seg button { border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit;
+  padding: .6rem 1rem; min-height: 46px; cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--brand); color: var(--brand-text); font-weight: 600; }
+.seg.small-seg button { min-height: 40px; padding: .4rem .8rem; font-size: .92rem; }
+.field .seg { margin-bottom: 0; }
+#requested_time { width: auto; }
+.order-pane h2 { margin-top: .5rem; }
+
+.cart { display: flex; flex-direction: column; gap: .4rem; margin-bottom: 1rem; }
+.cart-item { display: flex; gap: .5rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); transition: background .3s; }
+.cart-item.flash { background: var(--ok-bg); }
+.ci-main { flex: 1; cursor: pointer; min-width: 0; }
+.ci-side { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
+.ci-price { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ci-btns { display: flex; gap: .25rem; }
+
+dialog.editor { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); border: 0; border-radius: 16px;
+  padding: 0; background: var(--surface); color: var(--text); }
+dialog.editor::backdrop { background: rgb(0 0 0 / .45); }
+.editor form { padding: 1rem 1.25rem; }
+.editor-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; position: sticky; top: -1rem;
+  background: var(--surface); padding: .5rem 0; z-index: 1; }
+.editor-head h2 { margin: 0; }
+.editor h3 { font-size: 1rem; margin: 1rem 0 .4rem; }
+.editor .qty { min-width: 4rem; text-align: center; font-size: 1.2rem; }
+.options { display: flex; flex-direction: column; gap: .5rem; margin: .5rem 0; }
+label.check.disabled { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chip { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px; padding: .45rem .8rem;
+  min-height: 42px; font: inherit; font-size: .92rem; cursor: pointer; }
+.chip small { color: var(--muted); }
+.chip.on { background: var(--brand); color: var(--brand-text); border-color: var(--brand); }
+.chip.on small { color: inherit; opacity: .85; }
+.chip.soldout { opacity: .4; text-decoration: line-through; }
+.ed-price { margin-top: 1rem; font-weight: 700; font-size: 1.1rem; }

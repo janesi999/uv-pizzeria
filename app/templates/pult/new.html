@@ -1,0 +1,87 @@
+{% extends "pult/base.html" %}
+{% set active = 'new' %}
+{% block title %}Nová objednávka{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block head %}<script src="/static/pult.js" defer></script>{% endblock %}
+{% block content %}
+<div class="new-order" id="app">
+  <section class="menu-pane">
+    <input id="pizza-filter" type="search" placeholder="Hľadaj číslo alebo názov pizze…" autocomplete="off">
+    <div id="pizza-grid" class="pizza-grid"><p class="small">Načítavam menu…</p></div>
+  </section>
+
+  <section class="order-pane card">
+    <div class="seg" data-bind="type">
+      {% for k, v in L.types.items() %}<button type="button" data-value="{{ k }}">{{ v }}</button>{% endfor %}
+    </div>
+    <div class="seg small-seg" data-bind="source" data-hide-for="na_mieste">
+      <button type="button" data-value="telefon">Telefonicky</button>
+      <button type="button" data-value="pizzeria">V pizzerii</button>
+    </div>
+
+    <div class="field">
+      <label for="phone">Telefón</label>
+      <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="0904 123 456">
+      <div id="customer-info" class="help"></div>
+    </div>
+    <div class="field">
+      <label for="name">Meno</label>
+      <input id="name" name="name" autocomplete="off">
+    </div>
+    <div class="field" data-show-for="rozvoz">
+      <label for="address">Adresa</label>
+      <input id="address" name="address" autocomplete="off">
+    </div>
+    <div class="field" data-show-for="rozvoz">
+      <label for="zone_id">Zóna rozvozu</label>
+      <select id="zone_id" name="zone_id">
+        <option value="">— vyber —</option>
+        {% for z in zones %}<option value="{{ z.id }}">{{ z.name }} ({{ z.fee_cents|eur }}, {{ z.delivery_minutes }} min)</option>{% endfor %}
+      </select>
+      {% if not zones %}<div class="error">Nie sú nastavené žiadne zóny – pridaj ich v Admine.</div>{% endif %}
+    </div>
+    <div class="field" data-show-for="na_mieste">
+      <label for="table_number">Číslo stola (nepovinné)</label>
+      <input id="table_number" name="table_number" inputmode="numeric" autocomplete="off">
+    </div>
+
+    <h2>Pizze</h2>
+    <div id="cart" class="cart"></div>
+
+    <div class="field">
+      <label>Platba</label>
+      <div class="seg" data-bind="payment">
+        {% for k, v in L.payments.items() %}<button type="button" data-value="{{ k }}">{{ v }}</button>{% endfor %}
+      </div>
+    </div>
+    <div class="field">
+      <label>Čas</label>
+      <div class="row">
+        <div class="seg" data-bind="timeMode">
+          <button type="button" data-value="asap">Čo najskôr</button>
+          <button type="button" data-value="time">Na čas</button>
+        </div>
+        <input id="requested_time" type="time" step="300" hidden>
+      </div>
+    </div>
+    <div class="field">
+      <label for="note">Poznámka k objednávke</label>
+      <textarea id="note" rows="2"></textarea>
+    </div>
+
+    <dl class="kv totals" id="totals"></dl>
+    <div id="messages"></div>
+    <button type="button" id="submit" class="btn primary big full">Uložiť objednávku</button>
+  </section>
+</div>
+
+<dialog id="editor" class="editor">
+  <form method="dialog">
+    <div class="editor-head">
+      <h2 id="ed-title"></h2>
+      <button class="btn primary" value="ok">Hotovo</button>
+    </div>
+    <div id="ed-body"></div>
+  </form>
+</dialog>
+{% endblock %}

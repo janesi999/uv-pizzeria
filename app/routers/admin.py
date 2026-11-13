@@ -106,7 +106,7 @@ ENTITIES: dict[str, Entity] = {
     ),
 }
 
-NAV = [(e.slug, e.title) for e in ENTITIES.values()] + [("nastavenia", "Nastavenia")]
+NAV = [(e.slug, e.title) for e in ENTITIES.values()] + [("nastavenia", "Nastavenia"), ("../pult", "→ Pult")]
 
 
 def get_entity(slug: str) -> Entity:

@@ -1,0 +1,20 @@
+{% extends "pult/base.html" %}
+{% set active = 'list' %}
+{% block title %}Objednávky{% endblock %}
+{% block content %}
+<div id="toast-slot"></div>
+<div id="orders" hx-get="/pult/zoznam" hx-trigger="every 10s" hx-swap="innerHTML">
+  {% include "pult/_orders.html" %}
+</div>
+<script>
+  // potvrdenie po uložení novej objednávky (?nova=12)
+  const n = new URLSearchParams(location.search).get('nova');
+  if (n) {
+    const t = document.createElement('p');
+    t.className = 'notice'; t.textContent = `Objednávka #${n} uložená.`;
+    document.getElementById('toast-slot').append(t);
+    history.replaceState(null, '', '/pult');
+    setTimeout(() => t.remove(), 5000);
+  }
+</script>
+{% endblock %}

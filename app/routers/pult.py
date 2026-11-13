@@ -1,0 +1,161 @@
+"""Pult (iPad): nová objednávka, zoznam objednávok, detail, balenie."""
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import ValidationError
+from sqlalchemy.orm import Session, selectinload
+
+from app.db import get_db
+from app.models import DeliveryZone, Order, OrderItem
+from app.models.order import ACTIVE_STATUSES, FINAL_STATUSES, ORDER_TYPES, PAYMENTS, SOURCES, STATUSES
+from app.schemas import OrderIn
+from app.services import orders as order_svc
+from app.services.pricing import PricingError
+from app.templating import templates
+from app.timeutil import local_day_bounds_utc, now_local
+
+router = APIRouter(prefix="/pult", tags=["pult"])
+
+LABELS = {"types": ORDER_TYPES, "sources": SOURCES, "payments": PAYMENTS, "statuses": STATUSES}
+
+
+def _load(db: Session, order_id: str) -> Order:
+    order = db.query(Order).options(
+        selectinload(Order.items).selectinload(OrderItem.mods), selectinload(Order.events),
+    ).filter_by(id=order_id).one_or_none()
+    if order is None:
+        raise HTTPException(404, "Objednávka neexistuje")
+    return order
+
+
+def _today_orders(db: Session) -> tuple[list[Order], list[Order]]:
+    start, end = local_day_bounds_utc(now_local().date())
+    q = db.query(Order).options(selectinload(Order.items).selectinload(OrderItem.mods))
+    active = q.filter(Order.status.in_(ACTIVE_STATUSES)).order_by(Order.created_at).all()
+    done = q.filter(Order.status.in_(FINAL_STATUSES), Order.created_at >= start, Order.created_at < end) \
+            .order_by(Order.updated_at.desc()).all()
+    return active, done
+
+
+def _list_ctx(db: Session) -> dict:
+    active, done = _today_orders(db)
+    groups = [(s, [o for o in active if o.status == s]) for s in ACTIVE_STATUSES]
+    return {"groups": groups, "done": done, "L": LABELS, "next_statuses": order_svc.next_statuses}
+
+
+# ---------- stránky ----------
+
+@router.get("", response_class=HTMLResponse)
+def orders_page(request: Request, db: Session = Depends(get_db)):
+    return templates.TemplateResponse(request, "pult/orders.html", _list_ctx(db))
+
+
+@router.get("/zoznam", response_class=HTMLResponse)
+def orders_partial(request: Request, db: Session = Depends(get_db)):
+    """HTMX: obsah zoznamu (pravidelné obnovovanie)."""
+    return templates.TemplateResponse(request, "pult/_orders.html", _list_ctx(db))
+
+
+@router.get("/nova", response_class=HTMLResponse)
+def new_order_page(request: Request, db: Session = Depends(get_db)):
+    zones = db.query(DeliveryZone).filter_by(active=True).order_by(DeliveryZone.name).all()
+    return templates.TemplateResponse(request, "pult/new.html", {"zones": zones, "L": LABELS})
+
+
+@router.get("/objednavka/{order_id}", response_class=HTMLResponse)
+def order_detail(order_id: str, request: Request, db: Session = Depends(get_db)):
+    order = _load(db, order_id)
+    return templates.TemplateResponse(request, "pult/detail.html", {
+        "o": order, "L": LABELS, "next": order_svc.next_statuses(order),
+    })
+
+
+@router.get("/objednavka/{order_id}/balenie", response_class=HTMLResponse)
+def packing(order_id: str, request: Request, db: Session = Depends(get_db)):
+    order = _load(db, order_id)
+    boxes = []
+    for item in order.items:
+        for n in range(item.qty):
+            boxes.append(item)
+    return templates.TemplateResponse(request, "pult/packing.html", {"o": order, "boxes": boxes, "L": LABELS})
+
+
+@router.post("/objednavka/{order_id}/stav", response_class=HTMLResponse)
+def set_status(order_id: str, request: Request, to: str = Form(...), view: str = Form("list"),
+               db: Session = Depends(get_db)):
+    """HTMX: zmena stavu. `view=list` vráti zoznam, `view=detail` presmeruje na detail."""
+    order = _load(db, order_id)
+    try:
+        order_svc.change_status(db, order, to)
+        db.commit()
+    except order_svc.OrderError as e:
+        db.rollback()
+        if view == "list":
+            return templates.TemplateResponse(request, "pult/_orders.html",
+                                              {**_list_ctx(db), "error": str(e)})
+        raise HTTPException(409, str(e))
+    if view == "detail":
+        return HTMLResponse("", headers={"HX-Redirect": f"/pult/objednavka/{order_id}"})
+    return templates.TemplateResponse(request, "pult/_orders.html", _list_ctx(db))
+
+
+# ---------- JSON pre formulár novej objednávky ----------
+
+@router.get("/api/zakaznik")
+def customer_lookup(telefon: str, db: Session = Depends(get_db)) -> dict:
+    c = order_svc.find_customer(db, telefon)
+    if c is None:
+        return {"found": False, "phone": order_svc.normalize_phone(telefon)}
+    zone_ok = c.last_zone_id is not None and (z := db.get(DeliveryZone, c.last_zone_id)) is not None and z.active
+    return {
+        "found": True, "phone": c.phone, "name": c.name, "last_address": c.last_address,
+        "last_zone_id": c.last_zone_id if zone_ok else None, "orders_count": len(c.orders),
+    }
+
+
+def _errors_from_validation(e: ValidationError) -> list[str]:
+    return [err["msg"].removeprefix("Value error, ") for err in e.errors()]
+
+
+@router.post("/api/cena")
+async def price_preview(request: Request, db: Session = Depends(get_db)):
+    """Náhľad ceny počas zadávania – rovnaký výpočet ako pri uložení."""
+    try:
+        data = OrderIn.model_validate(await request.json())
+        priced = order_svc.quote(db, data)
+    except ValidationError as e:
+        return JSONResponse({"ok": False, "errors": _errors_from_validation(e)}, status_code=422)
+    except PricingError as e:
+        return JSONResponse({"ok": False, "errors": [str(e)]}, status_code=422)
+    return {
+        "ok": True,
+        "items": [{
+            "title": p.title, "qty": p.qty, "unit_total_cents": p.unit_total_cents,
+            "line_total_cents": p.line_total_cents,
+            "mods": [{"code": m.code, "name": m.name, "price_cents": m.price_cents, "included": m.included, "kind": m.kind}
+                     for m in p.mods],
+        } for p in priced.items],
+        "subtotal_cents": priced.subtotal_cents,
+        "delivery_fee_cents": priced.delivery_fee_cents,
+        "total_cents": priced.total_cents,
+        "warnings": priced.warnings,
+    }
+
+
+@router.post("/api/objednavky")
+async def create(request: Request, db: Session = Depends(get_db)):
+    try:
+        data = OrderIn.model_validate(await request.json())
+    except ValidationError as e:
+        return JSONResponse({"ok": False, "errors": _errors_from_validation(e)}, status_code=422)
+    if data.source == "web":
+        return JSONResponse({"ok": False, "errors": ["Pult nemôže vytvoriť web objednávku"]}, status_code=422)
+    field_errors = order_svc.validate(data)
+    if field_errors:
+        return JSONResponse({"ok": False, "errors": list(field_errors.values()), "fields": field_errors},
+                            status_code=422)
+    try:
+        order = order_svc.create_order(db, data)
+    except order_svc.OrderError as e:
+        return JSONResponse({"ok": False, "errors": [str(e)]}, status_code=422)
+    return {"ok": True, "id": order.id, "daily_number": order.daily_number,
+            "url": f"/pult/objednavka/{order.id}"}

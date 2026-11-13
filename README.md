@@ -30,6 +30,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 - http://localhost:8000 – úvodná stránka so stavom servera
+- http://localhost:8000/pult – pult: objednávky, nová objednávka, balenie
 - http://localhost:8000/admin – správa menu, zón a nastavení
 - http://localhost:8000/api/menu – menu v JSON
 - http://localhost:8000/health – stav v JSON (režim, WAL, verzia DB)
@@ -61,7 +62,8 @@ app/
   seed.py        import menu_seed.json
   models/        databázové modely
   routers/       admin (HTML) a api (JSON)
-  services/      prevádzkové nastavenia
+  services/      nastavenia, výpočet ceny (pricing.py), objednávky a stavy (orders.py)
+  schemas.py     vstupné dáta objednávky
   static/        CSS, htmx (lokálne – funguje bez internetu)
   templates/     Jinja2 šablóny
 alembic/         migrácie
@@ -72,3 +74,8 @@ data/            SQLite databáza (necommituje sa)
 ## Bezpečnosť
 
 Súbor `.env` ani databáza sa **nikdy necommitujú** (sú v `.gitignore`). Repozitár môže byť verejný.
+
+## Pravidlá cien
+
+Všetky pravidlá sú v `app/services/pricing.py` (jediné miesto) a pokryté testami v `tests/test_pult.py`.
+Formulár na pulte cenu nepočíta sám – pýta sa servera (`/pult/api/cena`).

@@ -1,0 +1,48 @@
+{% extends "pult/base.html" %}
+{% from "pult/_macros.html" import item_line, when, status_buttons with context %}
+{% block title %}Objednávka #{{ o.daily_number }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Objednávka #{{ o.daily_number }} <span class="badge status-{{ o.status }}">{{ L.statuses[o.status] }}</span></h1>
+  <div class="row">
+    <a class="btn" href="/pult">← Objednávky</a>
+    <a class="btn" href="/pult/objednavka/{{ o.id }}/balenie">Balenie</a>
+  </div>
+</div>
+<div class="detail-grid">
+  <section class="card">
+    <h2>Zákazník</h2>
+    <dl class="kv">
+      <dt>Typ</dt><dd>{{ L.types[o.type] }} ({{ L.sources[o.source] }})</dd>
+      {% if o.table_number %}<dt>Stôl</dt><dd>{{ o.table_number }}</dd>{% endif %}
+      {% if o.name %}<dt>Meno</dt><dd>{{ o.name }}</dd>{% endif %}
+      {% if o.phone %}<dt>Telefón</dt><dd><a href="tel:{{ o.phone }}">{{ o.phone }}</a></dd>{% endif %}
+      {% if o.type == 'rozvoz' %}<dt>Adresa</dt><dd>{{ o.address }}</dd><dt>Zóna</dt><dd>{{ o.zone_name }}</dd>{% endif %}
+      <dt>Čas</dt><dd>{{ when(o) }}</dd>
+      <dt>Platba</dt><dd>{{ L.payments[o.payment] }}</dd>
+      <dt>Prijatá</dt><dd>{{ o.created_at|hhmm }}</dd>
+    </dl>
+    {% if o.note %}<div class="order-note">Poznámka: {{ o.note }}</div>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Pizze</h2>
+    <div class="items">{% for i in o.items %}{{ item_line(i, true) }}{% endfor %}</div>
+    <dl class="kv totals">
+      <dt>Medzisúčet</dt><dd>{{ o.subtotal_cents|eur }}</dd>
+      {% if o.type == 'rozvoz' %}<dt>Doprava</dt><dd>{{ o.delivery_fee_cents|eur }}</dd>{% endif %}
+      <dt><strong>Spolu</strong></dt><dd><strong>{{ o.total_cents|eur }}</strong></dd>
+    </dl>
+  </section>
+</div>
+{% if next %}
+<div class="actions row">{{ status_buttons(o, next, 'detail') }}</div>
+{% endif %}
+<section class="card">
+  <h2>História</h2>
+  <ul class="history">
+    {% for e in o.events %}
+      <li><span class="small">{{ e.at|hhmm }}</span> {{ L.statuses[e.from_status] ~ ' → ' if e.from_status }}{{ L.statuses[e.to_status] }}{% if e.user_name %} · {{ e.user_name }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

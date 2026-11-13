@@ -1,5 +1,7 @@
 """Všetky modely importuj sem, aby ich videl Alembic (Base.metadata)."""
 from app.models.menu import DeliveryZone, Extra, Pizza, Surcharge
+from app.models.order import Customer, Order, OrderEvent, OrderItem, OrderItemMod
 from app.models.setting import Setting
 
-__all__ = ["DeliveryZone", "Extra", "Pizza", "Setting", "Surcharge"]
+__all__ = ["Customer", "DeliveryZone", "Extra", "Order", "OrderEvent", "OrderItem",
+           "OrderItemMod", "Pizza", "Setting", "Surcharge"]

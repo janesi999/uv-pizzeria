@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Pult{% endblock %} · UV Pizzeria</title>
+  <link rel="stylesheet" href="/static/admin.css">
+  <link rel="stylesheet" href="/static/pult.css">
+  <script src="/static/htmx.min.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="pult">
+  <header class="topbar">
+    <a class="brand" href="/pult">UV Pizzeria · Pult</a>
+    <nav>
+      <a href="/pult" {% if active == 'list' %}class="active"{% endif %}>Objednávky</a>
+      <a href="/pult/nova" {% if active == 'new' %}class="active"{% endif %}>+ Nová objednávka</a>
+      <a href="/admin">Admin</a>
+    </nav>
+  </header>
+  <main class="{% block mainclass %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

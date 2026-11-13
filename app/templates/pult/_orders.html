@@ -1,0 +1,60 @@
+{% from "pult/_macros.html" import item_line, when, status_buttons with context %}
+{% if error %}<p class="alert">{{ error }}</p>{% endif %}
+{% set any_active = groups|map(attribute=1)|map('length')|sum %}
+{% if not any_active %}
+  <div class="empty card">Žiadne rozpracované objednávky. <a href="/pult/nova">+ Nová objednávka</a></div>
+{% endif %}
+{% for status, orders in groups if orders %}
+<section class="status-group">
+  <h2>{{ L.statuses[status] }} <small>({{ orders|length }})</small></h2>
+  <div class="cards">
+  {% for o in orders %}
+    <article class="order-card type-{{ o.type }} status-{{ o.status }}">
+      <header>
+        <a class="num" href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a>
+        <span class="badge type">{{ L.types[o.type] }}</span>
+        {% if o.source == 'web' %}<span class="badge web">web</span>{% endif %}
+        {{ when(o) }}
+        <span class="created">{{ o.created_at|hhmm }}</span>
+      </header>
+      <div class="who">
+        {% if o.type == 'na_mieste' %}{% if o.table_number %}<strong>Stôl {{ o.table_number }}</strong>{% endif %}{% endif %}
+        {% if o.name %}<strong>{{ o.name }}</strong>{% endif %}
+        {% if o.phone %}<a href="tel:{{ o.phone }}">{{ o.phone }}</a>{% endif %}
+        {% if o.type == 'rozvoz' %}<div class="addr">{{ o.address }}{% if o.zone_name %} · {{ o.zone_name }}{% endif %}</div>{% endif %}
+      </div>
+      <div class="items">{% for i in o.items %}{{ item_line(i) }}{% endfor %}</div>
+      {% if o.note %}<div class="order-note">Poznámka: {{ o.note }}</div>{% endif %}
+      <div class="sum">{{ o.total_cents|eur }} · {{ L.payments[o.payment] }}</div>
+      <footer>
+        {{ status_buttons(o, next_statuses(o), 'list') }}
+        {% if o.status in ('upecena', 'na_ceste') %}<a class="btn" href="/pult/objednavka/{{ o.id }}/balenie">Balenie</a>{% endif %}
+      </footer>
+    </article>
+  {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+{% if done %}
+<section class="status-group done">
+  <h2>Ukončené dnes <small>({{ done|length }})</small></h2>
+  <div class="tablewrap">
+  <table>
+    <tbody>
+    {% for o in done %}
+      <tr>
+        <td><a href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a></td>
+        <td>{{ L.types[o.type] }}</td>
+        <td>{{ o.name or (('Stôl ' ~ o.table_number) if o.table_number else '') }}</td>
+        <td>{{ o.pizza_count }} ks</td>
+        <td class="num">{{ o.total_cents|eur }}</td>
+        <td><span class="badge status-{{ o.status }}">{{ L.statuses[o.status] }}</span></td>
+        <td class="small">{{ o.updated_at|hhmm }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}

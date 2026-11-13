@@ -1,0 +1,51 @@
+{% extends "pult/base.html" %}
+{% block title %}Balenie #{{ o.daily_number }}{% endblock %}
+{% block mainclass %}packing{% endblock %}
+{% block content %}
+<div class="pagehead noprint">
+  <h1>Balenie #{{ o.daily_number }}</h1>
+  <div class="row">
+    <a class="btn" href="/pult/objednavka/{{ o.id }}">← Detail</a>
+    <button class="btn" onclick="window.print()">Tlačiť</button>
+  </div>
+</div>
+
+<div class="boxes">
+{% for item in boxes %}
+  <section class="box">
+    <div class="box-head">Krabica {{ loop.index }}/{{ boxes|length }}</div>
+    <div class="box-pizza">
+      {% if item.half_pizza_name %}
+        ½ {{ item.pizza_number }}. {{ item.pizza_name }}<br>½ {{ item.half_pizza_number }}. {{ item.half_pizza_name }}
+      {% else %}
+        {{ item.pizza_number }}. {{ item.pizza_name }}
+      {% endif %}
+      {% if item.folded %}<div class="tag strong">prekladaná</div>{% endif %}
+    </div>
+    {% set changes = item.mods|rejectattr('code', 'in', ['pol_na_pol', 'dressing'])|list %}
+    {% set dressings = item.mods|selectattr('code', 'equalto', 'dressing')|list %}
+    {% if changes %}
+      <ul class="box-mods">{% for m in changes %}<li>{{ '+ ' if m.kind == 'extra' }}{{ m.name }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if dressings %}
+      <div class="box-dress">Pribaliť: {% for m in dressings %}<strong>{{ m.name }}</strong>{{ ', ' if not loop.last }}{% endfor %}</div>
+    {% endif %}
+    {% if item.note %}<div class="item-note">✎ {{ item.note }}</div>{% endif %}
+  </section>
+{% endfor %}
+</div>
+
+<section class="card handover">
+  <h2>{% if o.type == 'rozvoz' %}Pre kuriéra{% else %}Na odovzdanie{% endif %} · #{{ o.daily_number }}</h2>
+  <dl class="kv big">
+    {% if o.type == 'na_mieste' and o.table_number %}<dt>Stôl</dt><dd>{{ o.table_number }}</dd>{% endif %}
+    {% if o.name %}<dt>Meno</dt><dd>{{ o.name }}</dd>{% endif %}
+    {% if o.type == 'rozvoz' %}<dt>Adresa</dt><dd>{{ o.address }}{% if o.zone_name %} ({{ o.zone_name }}){% endif %}</dd>{% endif %}
+    {% if o.phone %}<dt>Telefón</dt><dd><a href="tel:{{ o.phone }}">{{ o.phone }}</a></dd>{% endif %}
+    <dt>Krabíc</dt><dd>{{ boxes|length }}</dd>
+    <dt>Suma</dt><dd><strong>{{ o.total_cents|eur }}</strong></dd>
+    <dt>Platba</dt><dd><strong>{{ L.payments[o.payment] }}</strong></dd>
+  </dl>
+  {% if o.note %}<div class="order-note">Poznámka: {{ o.note }}</div>{% endif %}
+</section>
+{% endblock %}

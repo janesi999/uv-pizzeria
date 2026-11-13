@@ -10,21 +10,6 @@ from app.seed import DEFAULT_SEED, import_menu
 from app.services import settings as settings_svc
 
 
-@pytest.fixture
-def db(db_url):
-    engine = make_engine(db_url)
-    s = sessionmaker(bind=engine, expire_on_commit=False)()
-    yield s
-    s.close()
-    engine.dispose()
-
-
-@pytest.fixture
-def seeded(db):
-    import_menu(db, json.loads(DEFAULT_SEED.read_text(encoding="utf-8")))
-    return db
-
-
 # ---- peniaze ----
 
 @pytest.mark.parametrize("text,cents", [("8", 800), ("8,50", 850), ("8.5", 850), ("2,80 €", 280), ("0,7", 70), ("1,005", 101)])

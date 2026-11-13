@@ -1,0 +1,43 @@
+{% macro item_line(item, show_prices=false) -%}
+  <div class="item">
+    <div class="item-title">
+      <strong>{{ item.qty }}×</strong>
+      {% if item.half_pizza_name %}
+        ½ {{ item.pizza_number }}. {{ item.pizza_name }} + ½ {{ item.half_pizza_number }}. {{ item.half_pizza_name }}
+      {% else %}
+        {{ item.pizza_number }}. {{ item.pizza_name }}
+      {% endif %}
+      {% if item.folded %}<span class="tag strong">prekladaná</span>{% endif %}
+      {% if show_prices %}<span class="price">{{ item.line_total_cents|eur }}</span>{% endif %}
+    </div>
+    {% set mods = item.mods|rejectattr('code', 'equalto', 'pol_na_pol')|list %}
+    {% if mods %}
+      <div class="mods">
+        {% for m in mods %}<span class="mod {{ m.kind }} {{ m.code }}">{{ '+ ' if m.kind == 'extra' }}{{ m.name }}{% if m.included %} (v cene){% elif show_prices %} {{ m.price_cents|eur }}{% endif %}</span>{% endfor %}
+      </div>
+    {% endif %}
+    {% if item.note %}<div class="item-note">✎ {{ item.note }}</div>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro when(o) -%}
+  {% if o.requested_time %}<span class="badge time">na {{ o.requested_time|hhmm }}</span>{% else %}<span class="badge">čo najskôr</span>{% endif %}
+{%- endmacro %}
+
+
+
+{% macro status_buttons(o, nexts, view) -%}
+  {% set ACTION_LABELS = {
+  'prijata': 'Schváliť', 'pecie_sa': 'Pečie sa', 'upecena': 'Upečená', 'na_ceste': 'Na ceste',
+  'dorucena': 'Doručená', 'vydana': 'Vydaná', 'zamietnuta': 'Zamietnuť', 'zrusena': 'Zrušiť'} %}
+  {% for to in nexts %}
+    <button type="button"
+            class="btn {{ 'primary big' if loop.first and to not in ('zrusena', 'zamietnuta') else 'danger' if to in ('zrusena', 'zamietnuta') else '' }}"
+            hx-post="/pult/objednavka/{{ o.id }}/stav"
+            hx-vals='{"to": "{{ to }}", "view": "{{ view }}"}'
+            {% if view == 'list' %}hx-target="#orders"{% endif %}
+            {% if to in ('zrusena', 'zamietnuta') %}hx-confirm="{{ ACTION_LABELS[to] }} objednávku #{{ o.daily_number }}?"{% endif %}>
+      {{ ACTION_LABELS[to] }}
+    </button>
+  {% endfor %}
+{%- endmacro %}

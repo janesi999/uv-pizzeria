@@ -4,6 +4,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+import json
+
 from sqlalchemy.orm import sessionmaker
 
 from app.db import get_db, make_engine
@@ -39,3 +41,19 @@ def client(db_url):
     with TestClient(app) as c:
         yield c
     engine.dispose()
+
+
+@pytest.fixture
+def db(db_url):
+    engine = make_engine(db_url)
+    s = sessionmaker(bind=engine, expire_on_commit=False)()
+    yield s
+    s.close()
+    engine.dispose()
+
+
+@pytest.fixture
+def seeded(db):
+    from app.seed import DEFAULT_SEED, import_menu
+    import_menu(db, json.loads(DEFAULT_SEED.read_text(encoding="utf-8")))
+    return db
