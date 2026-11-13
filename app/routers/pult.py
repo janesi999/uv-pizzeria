@@ -8,6 +8,7 @@ from app.db import get_db
 from app.models import DeliveryZone, Order, OrderItem
 from app.models.order import ACTIVE_STATUSES, FINAL_STATUSES, ORDER_TYPES, PAYMENTS, SOURCES, STATUSES
 from app.schemas import OrderIn
+from app.services import live
 from app.services import orders as order_svc
 from app.services.pricing import PricingError
 from app.templating import templates
@@ -85,7 +86,7 @@ def set_status(order_id: str, request: Request, to: str = Form(...), view: str =
     """HTMX: zmena stavu. `view=list` vráti zoznam, `view=detail` presmeruje na detail."""
     order = _load(db, order_id)
     try:
-        order_svc.change_status(db, order, to)
+        order_svc.change_status(db, order, to, user_name="pult")
         db.commit()
     except order_svc.OrderError as e:
         db.rollback()
@@ -93,6 +94,7 @@ def set_status(order_id: str, request: Request, to: str = Form(...), view: str =
             return templates.TemplateResponse(request, "pult/_orders.html",
                                               {**_list_ctx(db), "error": str(e)})
         raise HTTPException(409, str(e))
+    live.order_changed(order, "status")
     if view == "detail":
         return HTMLResponse("", headers={"HX-Redirect": f"/pult/objednavka/{order_id}"})
     return templates.TemplateResponse(request, "pult/_orders.html", _list_ctx(db))
@@ -157,5 +159,6 @@ async def create(request: Request, db: Session = Depends(get_db)):
         order = order_svc.create_order(db, data)
     except order_svc.OrderError as e:
         return JSONResponse({"ok": False, "errors": [str(e)]}, status_code=422)
+    live.order_changed(order, "created")
     return {"ok": True, "id": order.id, "daily_number": order.daily_number,
             "url": f"/pult/objednavka/{order.id}"}

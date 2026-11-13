@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kuchyňa · UV Pizzeria</title>
+  <link rel="stylesheet" href="/static/kuchyna.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/live.js" defer></script>
+</head>
+<body class="kuchyna">
+  <header class="kbar">
+    <span class="kbrand">Kuchyňa</span>
+    <span class="clock" id="clock"></span>
+    <span class="live-status" data-live-status data-state="connecting">● Pripájam…</span>
+    <button type="button" class="kbtn sound-off" data-sound-toggle>🔕 Zapnúť zvuk</button>
+    <a class="klink" href="/pult">Pult</a>
+  </header>
+
+  <div id="board" hx-get="/kuchyna/tabula" hx-trigger="live-refresh, every 30s" hx-swap="innerHTML" data-live>
+    {% include "kuchyna/_board.html" %}
+  </div>
+
+  <div id="sound-gate" class="sound-gate" hidden>
+    <button type="button" class="kbtn big" data-sound-toggle>🔕 Zapnúť zvuk</button>
+    <p>Bez zapnutia tablet nezazvoní pri novej objednávke.</p>
+  </div>
+
+<script>
+  // hodiny
+  const clock = document.getElementById("clock");
+  const tick = () => clock.textContent = new Date().toLocaleTimeString("sk-SK", {hour: "2-digit", minute: "2-digit"});
+  tick(); setInterval(tick, 5000);
+
+  // live.js sa načítava s defer – spustí sa pred DOMContentLoaded
+  document.addEventListener("DOMContentLoaded", () => {
+    // výzva na zapnutie zvuku (iPad pustí zvuk až po ťuknutí)
+    const gate = document.getElementById("sound-gate");
+    const soundDisabled = () => { try { return localStorage.getItem("uv-sound") === "off"; } catch { return false; } };
+    const updateGate = () => { gate.hidden = Live.soundOn() || soundDisabled(); };
+    setTimeout(updateGate, 300);
+    document.addEventListener("click", () => setTimeout(updateGate, 100));
+
+    // zvuky
+    const pendingCount = () => Number(document.querySelector("[data-pending]")?.dataset.pending || 0);
+    Live.onMessage(msg => {
+      if (msg.type !== "order" || msg.event !== "created") return;
+      Live.play(msg.status === "caka_na_schvalenie" ? "approval" : "new");
+    });
+    // kým niečo čaká na schválenie, pripomína sa každú minútu
+    setInterval(() => { if (pendingCount() > 0) Live.play("approval"); }, 60000);
+  });
+</script>
+</body>
+</html>

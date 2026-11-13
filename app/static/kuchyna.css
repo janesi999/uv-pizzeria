@@ -1,0 +1,85 @@
+/* Kuchyňa – tablet, čitateľné z diaľky. Tmavá téma (menej oslňuje, lepší kontrast pri pecí). */
+:root {
+  --bg: #111; --surface: #1d1d1d; --surface2: #262626; --text: #f5f2ee; --muted: #a8a19a; --line: #3a3a3a;
+  --brand: #e0574c; --ok: #4cc27a; --warn: #ffb547; --warn-bg: #4a3410; --baking: #ff8a3d;
+  --rozvoz: #e0574c; --pizzeria: #4ea1ff;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body.kuchyna { margin: 0; background: var(--bg); color: var(--text);
+  font: 22px/1.3 system-ui, -apple-system, sans-serif; }
+button { font: inherit; }
+
+.kbar { display: flex; align-items: center; gap: 1rem; padding: .5rem 1rem; background: var(--surface);
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; font-size: 1rem; }
+.kbrand { font-weight: 800; font-size: 1.3rem; }
+.clock { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.live-status { margin-left: auto; font-weight: 600; }
+.live-status[data-state="online"] { color: var(--ok); }
+.live-status[data-state="connecting"] { color: var(--warn); }
+.live-status[data-state="offline"] { color: var(--brand); }
+.klink { color: var(--muted); }
+body.live-offline .kbar { box-shadow: inset 0 -4px 0 var(--brand); }
+
+.kbtn { min-height: 56px; padding: .5rem 1.1rem; border-radius: 12px; border: 2px solid var(--line);
+  background: var(--surface2); color: var(--text); cursor: pointer; font-weight: 700; }
+.kbtn.sound-off { border-color: var(--warn); color: var(--warn); }
+.kbtn.big { font-size: 1.6rem; padding: 1rem 2rem; }
+.kbtn:disabled { opacity: .5; }
+
+.kalert { margin: .75rem 1rem 0; padding: .6rem 1rem; border-radius: 10px; background: var(--warn-bg); color: var(--warn); }
+
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1rem; align-items: start; }
+@media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
+.col h2 { margin: 0 0 .75rem; font-size: 1.5rem; padding-bottom: .3rem; border-bottom: 4px solid; }
+.col-rozvoz h2 { border-color: var(--rozvoz); }
+.col-pizzeria h2 { border-color: var(--pizzeria); }
+.count { display: inline-block; min-width: 1.8em; text-align: center; border-radius: 999px; background: var(--surface2);
+  font-size: 1.1rem; padding: .05rem .4rem; vertical-align: middle; }
+.kempty { color: var(--muted); padding: 1.5rem 0; text-align: center; }
+
+.ticket { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: .8rem 1rem;
+  margin-bottom: .9rem; }
+.col-rozvoz .ticket { border-left: 10px solid var(--rozvoz); }
+.col-pizzeria .ticket { border-left: 10px solid var(--pizzeria); }
+.ticket.status-caka_na_schvalenie { border-color: var(--warn); border-left-color: var(--warn);
+  animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(255, 181, 71, .25); } }
+@media (prefers-reduced-motion: reduce) { .ticket.status-caka_na_schvalenie { animation: none; } }
+.ticket.status-pecie_sa { background: #241a12; }
+
+.ticket header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .9rem; }
+.tnum { font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.ttype { color: var(--muted); font-weight: 600; }
+.tdue { margin-left: auto; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.tdue small { color: var(--muted); font-size: .8em; }
+.ttime { color: var(--warn); }
+.tflag { display: inline-block; margin-top: .4rem; padding: .1rem .6rem; border-radius: 8px; font-weight: 800;
+  font-size: .9rem; text-transform: uppercase; letter-spacing: .03em; }
+.tflag.approval { background: var(--warn); color: #111; }
+.tflag.baking { background: var(--baking); color: #111; }
+
+.pizzas { list-style: none; margin: .6rem 0 0; padding: 0; }
+.pizzas li { padding: .5rem 0; border-top: 1px solid var(--line); }
+.pizzas li:first-child { border-top: 0; }
+.pz { display: flex; gap: .5rem; font-size: 1.45rem; font-weight: 700; }
+.qty { min-width: 2.2em; color: var(--warn); }
+.chg, .ext { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin: .3rem 0 0 2.9rem; }
+.chip { background: var(--brand); color: #fff; font-weight: 800; padding: .05rem .5rem; border-radius: 6px;
+  font-size: .95rem; text-transform: uppercase; }
+.ext span { color: var(--text); }
+.inote, .onote { margin: .35rem 0 0 2.9rem; color: var(--warn); font-weight: 700; }
+.onote { margin-left: 0; padding: .4rem .6rem; background: var(--warn-bg); border-radius: 8px; }
+
+.ticket footer { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+.act { flex: 1 1 10rem; min-height: 68px; font-size: 1.35rem; }
+.act-pecie_sa { background: var(--baking); border-color: var(--baking); color: #111; }
+.act-upecena { background: var(--ok); border-color: var(--ok); color: #111; }
+.act-prijata { background: var(--ok); border-color: var(--ok); color: #111; }
+.act-zamietnuta { flex: 0 1 auto; border-color: var(--brand); color: var(--brand); }
+
+.sound-gate { position: fixed; inset: auto 1rem 1rem auto; background: var(--surface); border: 2px solid var(--warn);
+  border-radius: 16px; padding: 1rem 1.25rem; max-width: 22rem; text-align: center; font-size: 1rem;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 10; }
+.sound-gate p { margin: .6rem 0 0; color: var(--muted); }
+.sound-gate[hidden] { display: none; }

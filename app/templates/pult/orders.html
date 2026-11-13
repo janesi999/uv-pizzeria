@@ -3,7 +3,7 @@
 {% block title %}Objednávky{% endblock %}
 {% block content %}
 <div id="toast-slot"></div>
-<div id="orders" hx-get="/pult/zoznam" hx-trigger="every 10s" hx-swap="innerHTML">
+<div id="orders" hx-get="/pult/zoznam" hx-trigger="live-refresh, every 30s" hx-swap="innerHTML" data-live>
   {% include "pult/_orders.html" %}
 </div>
 <script>
@@ -16,5 +16,18 @@
     history.replaceState(null, '', '/pult');
     setTimeout(() => t.remove(), 5000);
   }
+
+  // nová webová objednávka: zvuk + viditeľné upozornenie (web pribudne v Etape 7)
+  document.addEventListener("DOMContentLoaded", () => {
+    Live.onMessage(msg => {
+      if (msg.type !== "order" || msg.event !== "created" || msg.source !== "web") return;
+      Live.play("web");
+      const t = document.createElement("p");
+      t.className = "notice web-alert";
+      t.textContent = `Nová webová objednávka #${msg.daily_number}`;
+      t.onclick = () => t.remove();
+      document.getElementById("toast-slot").append(t);
+    });
+  });
 </script>
 {% endblock %}

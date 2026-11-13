@@ -1,0 +1,64 @@
+<div class="board-meta" data-pending="{{ pending }}" hidden></div>
+{% if error %}<div class="kalert">{{ error }}</div>{% endif %}
+<div class="columns">
+{% for key, title, orders in columns %}
+  <section class="col col-{{ key }}">
+    <h2>{{ title }} <span class="count">{{ orders|length }}</span></h2>
+    {% if not orders %}<div class="kempty">Nič na pečenie</div>{% endif %}
+    {% for o in orders %}
+    <article class="ticket status-{{ o.status }}">
+      <header>
+        <span class="tnum">#{{ o.daily_number }}</span>
+        <span class="ttype">
+          {% if o.type == 'na_mieste' %}Na mieste{% if o.table_number %} · stôl {{ o.table_number }}{% endif %}
+          {% elif o.type == 'osobny_odber' %}Osobný odber
+          {% else %}{{ o.zone_name or 'Rozvoz' }}{% endif %}
+        </span>
+        <span class="tdue">
+          {% if o.requested_time %}<strong class="ttime">na {{ o.requested_time|hhmm }}</strong>
+          {% else %}{{ o.created_at|hhmm }} <small>({{ age_min(o) }} min)</small>{% endif %}
+        </span>
+      </header>
+      {% if o.status == 'caka_na_schvalenie' %}<div class="tflag approval">Čaká na schválenie</div>
+      {% elif o.status == 'pecie_sa' %}<div class="tflag baking">Pečie sa</div>{% endif %}
+      <ul class="pizzas">
+      {% for i in o.items %}
+        <li>
+          <div class="pz">
+            <span class="qty">{{ i.qty }}×</span>
+            {% if i.half_pizza_name %}
+              <span class="half">½ {{ i.pizza_number }}. {{ i.pizza_name }}<br>½ {{ i.half_pizza_number }}. {{ i.half_pizza_name }}</span>
+            {% else %}
+              <span>{{ i.pizza_number }}. {{ i.pizza_name }}</span>
+            {% endif %}
+          </div>
+          {% set sur = i.mods|selectattr('kind', 'equalto', 'surcharge')|rejectattr('code', 'equalto', 'pol_na_pol')|list %}
+          {% set ext = i.mods|selectattr('kind', 'equalto', 'extra')|list %}
+          {% if sur or i.folded or i.half_pizza_name %}
+          <div class="chg">
+            {% if i.half_pizza_name %}<span class="chip">POL NA POL</span>{% endif %}
+            {% for m in sur %}<span class="chip">{{ m.name }}</span>{% endfor %}
+            {% if i.folded %}<span class="chip">PREKLADANÁ</span>{% endif %}
+          </div>
+          {% endif %}
+          {% if ext %}<div class="ext">{% for m in ext %}<span>+ {{ m.name }}</span>{% endfor %}</div>{% endif %}
+          {% if i.note %}<div class="inote">✎ {{ i.note }}</div>{% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+      {% if o.note %}<div class="onote">Poznámka: {{ o.note }}</div>{% endif %}
+      <footer>
+        {% for to in actions(o) %}
+        <button type="button" class="kbtn act act-{{ to }}"
+                hx-post="/kuchyna/objednavka/{{ o.id }}/stav" hx-vals='{"to": "{{ to }}"}'
+                hx-target="#board" hx-disabled-elt="this"
+                {% if to == 'zamietnuta' %}hx-confirm="Zamietnuť objednávku #{{ o.daily_number }}?"{% endif %}>
+          {{ labels[to] }}
+        </button>
+        {% endfor %}
+      </footer>
+    </article>
+    {% endfor %}
+  </section>
+{% endfor %}
+</div>

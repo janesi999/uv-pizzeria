@@ -31,12 +31,18 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 - http://localhost:8000 – úvodná stránka so stavom servera
 - http://localhost:8000/pult – pult: objednávky, nová objednávka, balenie
+- http://localhost:8000/kuchyna – kuchyňa: tabuľa Rozvoz / Pizzeria, Pečie sa → Upečené
 - http://localhost:8000/admin – správa menu, zón a nastavení
 - http://localhost:8000/api/menu – menu v JSON
 - http://localhost:8000/health – stav v JSON (režim, WAL, verzia DB)
 - http://localhost:8000/docs – API dokumentácia
 
 Z iPadu v tej istej Wi-Fi: `http://<IP-počítača>:8000`.
+
+Pult a kuchyňa sa aktualizujú okamžite cez WebSocket (`/ws`). Pri výpadku spojenia sa
+obnovujú každých 30 s a samy sa znova pripoja. Server musí bežať ako **jeden proces**
+(nepoužívať `--workers`), inak by sa zmeny nedostali ku všetkým tabletom.
+Zvuk na tablete treba po otvorení stránky raz zapnúť ťuknutím na „Zapnúť zvuk“ (obmedzenie iPadu/prehliadača).
 
 ## Testy
 
@@ -61,8 +67,9 @@ app/
   money.py       ceny (centy <-> „8,50 €“)
   seed.py        import menu_seed.json
   models/        databázové modely
-  routers/       admin (HTML) a api (JSON)
-  services/      nastavenia, výpočet ceny (pricing.py), objednávky a stavy (orders.py)
+  routers/       admin, pult, kuchyna (HTML), api (JSON), live (WebSocket)
+  services/      nastavenia, výpočet ceny (pricing.py), objednávky a stavy (orders.py),
+                 živé aktualizácie (live.py)
   schemas.py     vstupné dáta objednávky
   static/        CSS, htmx (lokálne – funguje bez internetu)
   templates/     Jinja2 šablóny

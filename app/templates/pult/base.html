@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/admin.css">
   <link rel="stylesheet" href="/static/pult.css">
   <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/live.js" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body class="pult">
@@ -15,8 +16,11 @@
     <nav>
       <a href="/pult" {% if active == 'list' %}class="active"{% endif %}>Objednávky</a>
       <a href="/pult/nova" {% if active == 'new' %}class="active"{% endif %}>+ Nová objednávka</a>
+      <a href="/kuchyna">Kuchyňa</a>
       <a href="/admin">Admin</a>
     </nav>
+    <span class="live-status push-right" data-live-status data-state="connecting">● Pripájam…</span>
+    <button type="button" class="btn sm" data-sound-toggle>🔕 Zapnúť zvuk</button>
   </header>
   <main class="{% block mainclass %}{% endblock %}">
     {% block content %}{% endblock %}

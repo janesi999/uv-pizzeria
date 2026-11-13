@@ -45,4 +45,10 @@
     {% endfor %}
   </ul>
 </section>
+<script>
+  // keď objednávku zmení niekto iný (napr. kuchyňa), detail sa obnoví
+  document.addEventListener("DOMContentLoaded", () => {
+    Live.onMessage(msg => { if (msg.type === "order" && msg.id === "{{ o.id }}") location.reload(); });
+  });
+</script>
 {% endblock %}
