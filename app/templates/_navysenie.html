@@ -1,0 +1,15 @@
+<div class="boost boost-{{ theme }}" id="boost-{{ theme }}" hx-get="/cas/navysenie?theme={{ theme }}"
+     hx-trigger="live-refresh" hx-swap="outerHTML" data-live>
+  <span class="boost-est" title="Odhad pre 1 pizzu na osobný odber pri aktuálnej vyťaženosti; pri rozvoze + čas zóny">
+    Odhad <strong>~{{ est.minutes }} min</strong>{% if est.queue_pizzas %} · v kuchyni {{ est.queue_pizzas }} pízz{% endif %}
+  </span>
+  <span class="boost-label">Navýšenie:</span>
+  <span class="boost-seg" role="group" aria-label="Manuálne navýšenie odhadu">
+    {% for m in choices %}
+    <button type="button" class="{{ 'on' if boost == m }}" hx-post="/cas/navysenie"
+            hx-vals='{"minutes": {{ m }}, "theme": "{{ theme }}"}' hx-target="#boost-{{ theme }}" hx-swap="outerHTML">
+      {{ '+' ~ m if m else '0' }}</button>
+    {% endfor %}
+    {% if boost not in choices %}<button type="button" class="on" disabled>+{{ boost }}</button>{% endif %}
+  </span>
+</div>

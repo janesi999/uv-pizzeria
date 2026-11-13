@@ -14,7 +14,7 @@ from app.services.pricing import PricingError
 from app.models.user import User
 from app.templating import templates
 from app.web_auth import require
-from app.timeutil import local_day_bounds_utc, now_local
+from app.timeutil import local_day_bounds_utc, now_local, now_utc
 
 PULT_ROLES = ("pult", "admin")
 router = APIRouter(prefix="/pult", tags=["pult"], dependencies=[Depends(require(*PULT_ROLES))])
@@ -43,7 +43,9 @@ def _today_orders(db: Session) -> tuple[list[Order], list[Order]]:
 def _list_ctx(db: Session) -> dict:
     active, done = _today_orders(db)
     groups = [(s, [o for o in active if o.status == s]) for s in ACTIVE_STATUSES]
-    return {"groups": groups, "done": done, "L": LABELS, "next_statuses": order_svc.next_statuses}
+    overdue = order_svc.overdue_approvals(db, active)
+    return {"groups": groups, "done": done, "L": LABELS, "next_statuses": order_svc.pult_actions,
+            "overdue": overdue, "overdue_ids": {o.id for o in overdue}, "now": now_utc()}
 
 
 # ---------- stránky ----------
@@ -69,7 +71,7 @@ def new_order_page(request: Request, db: Session = Depends(get_db)):
 def order_detail(order_id: str, request: Request, db: Session = Depends(get_db)):
     order = _load(db, order_id)
     return templates.TemplateResponse(request, "pult/detail.html", {
-        "o": order, "L": LABELS, "next": order_svc.next_statuses(order),
+        "o": order, "L": LABELS, "next": order_svc.pult_actions(order),
     })
 
 
@@ -89,6 +91,9 @@ def set_status(order_id: str, request: Request, to: str = Form(...), view: str =
     """HTMX: zmena stavu. `view=list` vráti zoznam, `view=detail` presmeruje na detail."""
     order = _load(db, order_id)
     try:
+        if to not in order_svc.pult_actions(order):
+            raise order_svc.OrderError("Túto zmenu robí kuchyňa" if order.status == "caka_na_schvalenie"
+                                       else f"Zmena stavu {order.status} → {to} nie je povolená")
         order_svc.change_status(db, order, to, user_name=user.name, user_id=user.id)
         db.commit()
     except order_svc.OrderError as e:
@@ -96,6 +101,28 @@ def set_status(order_id: str, request: Request, to: str = Form(...), view: str =
         if view == "list":
             return templates.TemplateResponse(request, "pult/_orders.html",
                                               {**_list_ctx(db), "error": str(e)})
+        raise HTTPException(409, str(e))
+    live.order_changed(order, "status")
+    if view == "detail":
+        return HTMLResponse("", headers={"HX-Redirect": f"/pult/objednavka/{order_id}"})
+    return templates.TemplateResponse(request, "pult/_orders.html", _list_ctx(db))
+
+
+@router.post("/objednavka/{order_id}/navrh/{answer}", response_class=HTMLResponse)
+def proposal_answer(order_id: str, answer: str, request: Request, view: str = Form("list"),
+                    db: Session = Depends(get_db), user: User = Depends(require(*PULT_ROLES))):
+    """Kuchyňa navrhla iný čas, pult zavolal zákazníkovi a zapíše jeho odpoveď."""
+    if answer not in ("suhlasi", "nesuhlasi"):
+        raise HTTPException(404)
+    order = _load(db, order_id)
+    fn = order_svc.accept_proposal if answer == "suhlasi" else order_svc.decline_proposal
+    try:
+        fn(db, order, user_name=user.name, user_id=user.id)
+        db.commit()
+    except order_svc.OrderError as e:
+        db.rollback()
+        if view == "list":
+            return templates.TemplateResponse(request, "pult/_orders.html", {**_list_ctx(db), "error": str(e)})
         raise HTTPException(409, str(e))
     live.order_changed(order, "status")
     if view == "detail":
@@ -127,6 +154,7 @@ async def price_preview(request: Request, db: Session = Depends(get_db)):
     try:
         data = OrderIn.model_validate(await request.json())
         priced = order_svc.quote(db, data)
+        est = order_svc.estimate_for(db, data, priced)
     except ValidationError as e:
         return JSONResponse({"ok": False, "errors": _errors_from_validation(e)}, status_code=422)
     except PricingError as e:
@@ -142,7 +170,9 @@ async def price_preview(request: Request, db: Session = Depends(get_db)):
         "subtotal_cents": priced.subtotal_cents,
         "delivery_fee_cents": priced.delivery_fee_cents,
         "total_cents": priced.total_cents,
-        "warnings": priced.warnings,
+        "warnings": priced.warnings + order_svc.time_warnings(db, data, est),
+        "estimate_minutes": est.minutes,
+        "estimated_time": est.ready_at_local.strftime("%H:%M"),
     }
 
 

@@ -2,6 +2,7 @@
 {% set active = 'list' %}
 {% block title %}Objednávky{% endblock %}
 {% block content %}
+{% include "_navysenie_pult.html" %}
 <div id="toast-slot"></div>
 <div id="orders" hx-get="/pult/zoznam" hx-trigger="live-refresh, every 30s" hx-swap="innerHTML" data-live>
   {% include "pult/_orders.html" %}
@@ -19,6 +20,18 @@
 
   // nová webová objednávka: zvuk + viditeľné upozornenie (web pribudne v Etape 7)
   document.addEventListener("DOMContentLoaded", () => {
+    // neschválená objednávka na čas: pripomienka každú minútu, kým sa to nevyrieši
+    const overdue = () => Number(document.querySelector("[data-overdue]")?.dataset.overdue || 0);
+    let lastOverdue = overdue();
+    document.body.addEventListener("htmx:afterSwap", () => {
+      const n = overdue();
+      if (n > lastOverdue) Live.play("approval");
+      lastOverdue = n;
+    });
+    setInterval(() => { if (overdue() > 0) Live.play("approval"); }, 60000);
+    // kuchyňa navrhla iný čas → pult musí volať zákazníkovi
+    Live.onMessage(msg => { if (msg.type === "order" && msg.event === "proposal") Live.play("web"); });
+
     Live.onMessage(msg => {
       if (msg.type !== "order" || msg.event !== "created" || msg.source !== "web") return;
       Live.play("web");

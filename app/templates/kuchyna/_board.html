@@ -15,11 +15,14 @@
           {% else %}{{ o.zone_name or 'Rozvoz' }}{% endif %}
         </span>
         <span class="tdue">
-          {% if o.requested_time %}<strong class="ttime">na {{ o.requested_time|hhmm }}</strong>
-          {% else %}{{ o.created_at|hhmm }} <small>({{ age_min(o) }} min)</small>{% endif %}
+          {% set late = late_min(o) %}
+          {% if o.status != 'caka_na_schvalenie' and late > 0 %}<strong class="tlate">MEŠKÁ {{ late }} min</strong>{% endif %}
+          <span title="Dokedy musí byť upečené">hotové do <strong>{{ o.ready_by|hhmm }}</strong></span>
+          {% if o.requested_time %}<small class="ttime">zákazník na {{ o.requested_time|hhmm }}</small>{% endif %}
         </span>
       </header>
-      {% if o.status == 'caka_na_schvalenie' %}<div class="tflag approval">Čaká na schválenie</div>
+      {% if o.awaiting_customer %}<div class="tflag customer">Navrhnuté {{ o.proposed_time|hhmm }} – čaká sa na zákazníka</div>
+      {% elif o.status == 'caka_na_schvalenie' %}<div class="tflag approval">Čaká na schválenie · {{ age_min(o) }} min</div>
       {% elif o.status == 'pecie_sa' %}<div class="tflag baking">Pečie sa</div>{% endif %}
       <ul class="pizzas">
       {% for i in o.items %}
@@ -56,6 +59,11 @@
           {{ labels[to] }}
         </button>
         {% endfor %}
+        {% if o.status == 'caka_na_schvalenie' and not o.awaiting_customer %}
+        <button type="button" class="kbtn act act-propose" data-propose="{{ o.id }}"
+                data-num="{{ o.daily_number }}" data-req="{{ o.requested_time|hhmm }}"
+                data-suggest="{{ suggest(o)|join(',') }}">Iný čas…</button>
+        {% endif %}
       </footer>
     </article>
     {% endfor %}

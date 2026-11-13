@@ -132,3 +132,19 @@ label.check.disabled { color: var(--muted); }
 .btn.sound-off { color: var(--warn); border-color: var(--warn); }
 body.live-offline .topbar { box-shadow: inset 0 -3px 0 var(--err); }
 .notice.web-alert { background: var(--brand); color: var(--brand-text); font-weight: 700; font-size: 1.1rem; cursor: pointer; }
+
+/* ---- odhad času, schvaľovanie ---- */
+.boost { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; min-height: 44px; }
+.boost-est { margin-right: auto; }
+.boost-label { color: var(--muted); }
+.boost-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.boost-seg button { font: inherit; font-weight: 600; min-width: 3rem; min-height: 44px; border: 0; background: transparent;
+  color: var(--text); cursor: pointer; border-left: 1px solid var(--line); }
+.boost-seg button:first-child { border-left: 0; }
+.boost-seg button.on { background: var(--warn-bg); color: var(--warn); }
+.waiting { font-size: .9rem; color: var(--warn); }
+.waiting.overdue { font-weight: 700; color: var(--err); }
+.order-card.is-overdue { box-shadow: 0 0 0 3px var(--err) inset; }
+.overdue-alert { font-weight: 600; }
+.proposal { background: var(--warn-bg); color: var(--text); border-radius: 10px; padding: .6rem .75rem; display: grid; gap: .5rem; }
+.order-card.awaiting-customer { box-shadow: 0 0 0 2px #2f6fb3 inset; }

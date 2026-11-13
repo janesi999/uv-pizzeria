@@ -1,5 +1,5 @@
 {% extends "pult/base.html" %}
-{% from "pult/_macros.html" import item_line, when, status_buttons with context %}
+{% from "pult/_macros.html" import item_line, when, status_buttons, approval_info with context %}
 {% block title %}Objednávka #{{ o.daily_number }}{% endblock %}
 {% block content %}
 <div class="pagehead">
@@ -19,6 +19,8 @@
       {% if o.phone %}<dt>Telefón</dt><dd><a href="tel:{{ o.phone }}">{{ o.phone }}</a></dd>{% endif %}
       {% if o.type == 'rozvoz' %}<dt>Adresa</dt><dd>{{ o.address }}</dd><dt>Zóna</dt><dd>{{ o.zone_name }}</dd>{% endif %}
       <dt>Čas</dt><dd>{{ when(o) }}</dd>
+      {% if o.target_time %}<dt>Kuchyňa dopečie do</dt><dd>{{ o.ready_by|hhmm }}{% if o.delivery_minutes %} <span class="small">(rozvoz {{ o.delivery_minutes }} min)</span>{% endif %}</dd>{% endif %}
+      {% if o.proposed_time %}<dt>Navrhnutý čas</dt><dd><strong>{{ o.proposed_time|hhmm }}</strong></dd>{% endif %}
       <dt>Platba</dt><dd>{{ L.payments[o.payment] }}</dd>
       <dt>Prijatá</dt><dd>{{ o.created_at|hhmm }}</dd>
     </dl>
@@ -34,6 +36,7 @@
     </dl>
   </section>
 </div>
+{% if o.status == 'caka_na_schvalenie' %}<div class="card">{{ approval_info(o, 'detail') }}</div>{% endif %}
 {% if next %}
 <div class="actions row">{{ status_buttons(o, next, 'detail') }}</div>
 {% endif %}
@@ -41,7 +44,9 @@
   <h2>História</h2>
   <ul class="history">
     {% for e in o.events %}
-      <li><span class="small">{{ e.at|hhmm }}</span> {{ L.statuses[e.from_status] ~ ' → ' if e.from_status }}{{ L.statuses[e.to_status] }}{% if e.user_name %} · {{ e.user_name }}{% endif %}</li>
+      <li><span class="small">{{ e.at|hhmm }}</span>
+        {% if e.from_status == e.to_status %}{{ e.note }}{% else %}{{ L.statuses[e.from_status] ~ ' → ' if e.from_status }}{{ L.statuses[e.to_status] }}{% if e.note %} ({{ e.note }}){% endif %}{% endif %}
+        {% if e.user_name %} · {{ e.user_name }}{% endif %}</li>
     {% endfor %}
   </ul>
 </section>

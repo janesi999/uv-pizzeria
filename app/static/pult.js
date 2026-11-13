@@ -298,8 +298,7 @@
   let quoteSeq = 0;
   async function fetchQuote() {
     const seq = ++quoteSeq;
-    const body = payload();
-    body.requested_time = null; // čas tu nekontrolujeme
+    const body = payload();  // aj so zvoleným časom – server vráti odhad a upozornenia k času
     try {
       const r = await fetch("/pult/api/cena", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await r.json();
@@ -321,7 +320,9 @@
       tot.replaceChildren(
         h("dt", {}, "Medzisúčet"), h("dd", {}, eur(quote.subtotal_cents)),
         ...(state.type === "rozvoz" ? [h("dt", {}, "Doprava"), h("dd", {}, eur(quote.delivery_fee_cents))] : []),
-        h("dt", {}, h("strong", {}, "Spolu")), h("dd", {}, h("strong", {}, eur(quote.total_cents))));
+        h("dt", {}, h("strong", {}, "Spolu")), h("dd", {}, h("strong", {}, eur(quote.total_cents))),
+        ...(state.timeMode === "asap" && quote.estimate_minutes != null
+          ? [h("dt", {}, "Odhad"), h("dd", {}, `~${quote.estimate_minutes} min (${quote.estimated_time})`)] : []));
     } else tot.replaceChildren();
     showMessages(errors, warnings);
     $("#submit").textContent = "Uložiť objednávku" + (quote && state.items.length ? " · " + eur(quote.total_cents) : "");
@@ -370,7 +371,7 @@
       if (first) { first.click(); e.target.value = ""; renderGrid(); }
     });
     $("#phone").addEventListener("input", lookupCustomer);
-    ["name", "address", "zone_id", "note", "table_number"].forEach((id) => $("#" + id).addEventListener("change", refresh));
+    ["name", "address", "zone_id", "note", "table_number", "requested_time"].forEach((id) => $("#" + id).addEventListener("change", refresh));
     $("#submit").addEventListener("click", submit);
     window.addEventListener("beforeunload", (e) => { if (state.items.length && !submitted) e.preventDefault(); });
     await loadMenu();

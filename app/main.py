@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import AppMode, get_settings
 from app import db_check, web_auth
 from app.db import engine, get_db
-from app.routers import admin, admin_users, api, auth, kuchyna, live, pult, pwa
+from app.routers import admin, admin_users, api, auth, cas, kuchyna, live, pult, pwa
 from app.templating import templates
 
 
@@ -34,6 +34,7 @@ def create_app() -> FastAPI:
         app.include_router(pult.router)
         app.include_router(kuchyna.router)
         app.include_router(live.router)
+        app.include_router(cas.router)
 
     def status(db: Session) -> dict:
         journal = db.execute(text("PRAGMA journal_mode")).scalar()

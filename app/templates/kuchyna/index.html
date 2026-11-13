@@ -13,6 +13,7 @@
   <header class="kbar">
     <span class="kbrand">Kuchyňa</span>
     <span class="clock" id="clock"></span>
+    <div hx-get="/cas/navysenie?theme=kuchyna" hx-trigger="load" hx-swap="outerHTML"></div>
     <span class="live-status" data-live-status data-state="connecting">● Pripájam…</span>
     <button type="button" class="kbtn sound-off" data-sound-toggle>🔕 Zapnúť zvuk</button>
     {% if request.state.user.role == 'admin' %}<a class="klink" href="/pult">Pult</a>{% endif %}
@@ -25,6 +26,19 @@
   <div id="board" hx-get="/kuchyna/tabula" hx-trigger="live-refresh, every 30s" hx-swap="innerHTML" data-live>
     {% include "kuchyna/_board.html" %}
   </div>
+
+  <dialog id="propose" class="kdialog">
+    <form method="dialog" id="propose-form">
+      <h2>Navrhnúť iný čas · <span id="p-num"></span></h2>
+      <p class="kmuted">Zákazník chcel <strong id="p-req"></strong>. Pult mu zavolá (pri webe pôjde SMS).</p>
+      <div class="psuggest" id="p-suggest"></div>
+      <label class="pother">Iný čas: <input type="time" id="p-time" step="300"></label>
+      <div class="pactions">
+        <button type="button" class="kbtn" value="cancel" id="p-cancel">Späť</button>
+        <button type="button" class="kbtn act act-prijata" id="p-send">Navrhnúť</button>
+      </div>
+    </form>
+  </dialog>
 
   <div id="sound-gate" class="sound-gate" hidden>
     <button type="button" class="kbtn big" data-sound-toggle>🔕 Zapnúť zvuk</button>
@@ -54,6 +68,33 @@
     });
     // kým niečo čaká na schválenie, pripomína sa každú minútu
     setInterval(() => { if (pendingCount() > 0) Live.play("approval"); }, 60000);
+
+    // ---- návrh iného času (dialóg je mimo tabule, aby ho obnovenie tabule nezavrelo) ----
+    const dlg = document.getElementById("propose"), timeIn = document.getElementById("p-time");
+    let orderId = null;
+    const send = cas => {
+      if (!orderId || !cas) return;
+      htmx.ajax("POST", `/kuchyna/objednavka/${orderId}/navrh`, {target: "#board", values: {cas}});
+      dlg.close();
+    };
+    document.getElementById("board").addEventListener("click", e => {
+      const b = e.target.closest("[data-propose]");
+      if (!b) return;
+      orderId = b.dataset.propose;
+      document.getElementById("p-num").textContent = "#" + b.dataset.num;
+      document.getElementById("p-req").textContent = b.dataset.req;
+      const box = document.getElementById("p-suggest");
+      box.replaceChildren(...b.dataset.suggest.split(",").map(t => {
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "kbtn big"; btn.textContent = t;
+        btn.onclick = () => send(t);
+        return btn;
+      }));
+      timeIn.value = "";
+      dlg.showModal();
+    });
+    document.getElementById("p-send").onclick = () => send(timeIn.value);
+    document.getElementById("p-cancel").onclick = () => dlg.close();
   });
 </script>
 </body>

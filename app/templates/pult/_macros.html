@@ -21,7 +21,27 @@
 {%- endmacro %}
 
 {% macro when(o) -%}
-  {% if o.requested_time %}<span class="badge time">na {{ o.requested_time|hhmm }}</span>{% else %}<span class="badge">čo najskôr</span>{% endif %}
+  {% if o.requested_time %}<span class="badge time">na {{ o.requested_time|hhmm }}</span>
+  {% elif o.estimated_time %}<span class="badge" title="Odhad pri prijatí">~{{ o.estimated_time|hhmm }}</span>
+  {% else %}<span class="badge">čo najskôr</span>{% endif %}
+{%- endmacro %}
+
+{% macro approval_info(o, view, overdue=false, now=none) -%}
+  {% if o.awaiting_customer %}
+    <div class="proposal">
+      <div><strong>Kuchyňa navrhla {{ o.proposed_time|hhmm }}</strong>{% if o.requested_time %} (zákazník chcel {{ o.requested_time|hhmm }}){% endif %}.
+        Zavolaj zákazníkovi{% if o.phone %}: <a href="tel:{{ o.phone }}">{{ o.phone }}</a>{% endif %}</div>
+      <div class="row">
+        <button type="button" class="btn primary" hx-post="/pult/objednavka/{{ o.id }}/navrh/suhlasi"
+                hx-vals='{"view": "{{ view }}"}' {% if view == 'list' %}hx-target="#orders"{% endif %}>Zákazník súhlasí</button>
+        <button type="button" class="btn danger" hx-post="/pult/objednavka/{{ o.id }}/navrh/nesuhlasi"
+                hx-vals='{"view": "{{ view }}"}' {% if view == 'list' %}hx-target="#orders"{% endif %}
+                hx-confirm="Zákazník nesúhlasí – objednávka #{{ o.daily_number }} sa zruší. Pokračovať?">Nesúhlasí (zrušiť)</button>
+      </div>
+    </div>
+  {% elif o.status == 'caka_na_schvalenie' %}
+    <div class="waiting {{ 'overdue' if overdue }}">Čaká na schválenie kuchyňou{% if now %} · {{ ((now - o.created_at).total_seconds() // 60)|int }} min{% endif %}</div>
+  {% endif %}
 {%- endmacro %}
 
 

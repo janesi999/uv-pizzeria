@@ -51,6 +51,19 @@ obnovujú každých 30 s a samy sa znova pripoja. Server musí bežať ako **jed
 (nepoužívať `--workers`), inak by sa zmeny nedostali ku všetkým tabletom.
 Zvuk na tablete treba po otvorení stránky raz zapnúť ťuknutím na „Zapnúť zvuk“ (obmedzenie iPadu/prehliadača).
 
+## Odhad času a objednávky na čas
+
+```
+odhad = základná príprava + ceil((pizze v kuchyni + pizze objednávky) / kapacita pece) × čas pečenia
+      + manuálne navýšenie + čas rozvozu zóny (len rozvoz)
+```
+- Hodnoty sú v Admin → Nastavenia. **Navýšenie** (+10/+20/+30…) sa dá prepnúť rovno na pulte aj v kuchyni.
+- Kuchyňa radí objednávky podľa „hotové do“ (pri rozvoze o čas rozvozu skôr) a ukazuje meškanie.
+- Objednávka na čas: kuchyňa ju **schváli, zamietne alebo navrhne iný čas**. Pri návrhu pult zavolá
+  zákazníkovi a zapíše „súhlasí / nesúhlasí“ (pri webe to v Etape 8 nahradí SMS).
+- Ak kuchyňa objednávku na čas neschváli do 10 min (nastaviteľné), pult ukáže upozornenie so zvukom.
+- Pult pri zadávaní ukáže odhad a upozorní na čas, ktorý sa nedá stihnúť alebo je mimo otváracích hodín.
+
 ## Prihlásenie a roly
 
 | Rola | Vidí |

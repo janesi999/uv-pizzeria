@@ -1,14 +1,15 @@
 """Vytváranie objednávok a zmeny stavov (SPEC 7)."""
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import Customer, Order, OrderEvent, OrderItem, OrderItemMod
-from app.schemas import OrderIn
+from app.schemas import TIME_RE, OrderIn
+from app.services import timing
 from app.services.pricing import PricedOrder, PricingError, price_order
-from app.timeutil import local_day_bounds_utc, local_to_utc, now_local, now_utc
+from app.timeutil import hhmm, local_day_bounds_utc, local_to_utc, now_local, now_utc
 
 
 class OrderError(ValueError):
@@ -56,13 +57,75 @@ def next_statuses(order: Order) -> list[str]:
     return table.get(s, [])
 
 
+def pult_actions(order: Order) -> list[str]:
+    """Čo smie pult. Objednávku na čas schvaľuje kuchyňa – pult ju môže len zrušiť
+    (a pri návrhu iného času zapísať odpoveď zákazníka, viď accept/decline_proposal)."""
+    if order.status == "caka_na_schvalenie":
+        return ["zrusena"]
+    return next_statuses(order)
+
+
 def change_status(db: Session, order: Order, to: str, user_name: str | None = None,
-                  user_id: int | None = None) -> None:
+                  user_id: int | None = None, note: str | None = None) -> None:
     if to not in next_statuses(order):
         raise OrderError(f"Zmena stavu {order.status} → {to} nie je povolená")
-    order.events.append(OrderEvent(from_status=order.status, to_status=to, user_id=user_id, user_name=user_name))
+    order.events.append(OrderEvent(from_status=order.status, to_status=to, user_id=user_id,
+                                   user_name=user_name, note=note))
     order.status = to
     order.updated_at = now_utc()
+
+
+# ---- návrh iného času (SPEC 8, body 3–4) ----
+
+def parse_today_time(hhmm_str: str) -> datetime:
+    """'19:30' → dnešný dátum v čase pizzerie (aware)."""
+    if not TIME_RE.match(hhmm_str or ""):
+        raise OrderError("Čas musí byť v tvare HH:MM")
+    return _requested_dt(hhmm_str)
+
+
+def propose_time(db: Session, order: Order, hhmm_str: str, user_name: str | None = None,
+                 user_id: int | None = None) -> None:
+    """Kuchyňa navrhne iný čas. Objednávka ostáva čakať – na odpoveď zákazníka."""
+    if order.status != "caka_na_schvalenie":
+        raise OrderError("Iný čas sa dá navrhnúť len pri objednávke, ktorá čaká na schválenie")
+    dt = parse_today_time(hhmm_str)
+    if dt <= now_local():
+        raise OrderError("Navrhnutý čas už prešiel")
+    utc = local_to_utc(dt)
+    if order.requested_time and utc == order.requested_time:
+        raise OrderError("Navrhnutý čas je rovnaký ako zvolený")
+    order.proposed_time = utc
+    order.updated_at = now_utc()
+    order.events.append(OrderEvent(from_status=order.status, to_status=order.status, user_id=user_id,
+                                   user_name=user_name, note=f"navrhnutý iný čas {hhmm_str}"))
+
+
+def accept_proposal(db: Session, order: Order, user_name: str | None = None, user_id: int | None = None) -> None:
+    """Zákazník súhlasí s navrhnutým časom → objednávka je prijatá na nový čas."""
+    if not order.awaiting_customer:
+        raise OrderError("Objednávka nečaká na odpoveď zákazníka")
+    t = order.proposed_time
+    order.requested_time = order.estimated_time = t
+    order.proposed_time = None
+    change_status(db, order, "prijata", user_name, user_id, note=f"zákazník súhlasí s časom {hhmm(t)}")
+
+
+def decline_proposal(db: Session, order: Order, user_name: str | None = None, user_id: int | None = None) -> None:
+    if not order.awaiting_customer:
+        raise OrderError("Objednávka nečaká na odpoveď zákazníka")
+    t = order.proposed_time
+    order.proposed_time = None
+    change_status(db, order, "zrusena", user_name, user_id, note=f"zákazník nesúhlasí s časom {hhmm(t)}")
+
+
+def overdue_approvals(db: Session, orders: list[Order]) -> list[Order]:
+    """Objednávky na čas, ktoré kuchyňa neschválila do limitu (SPEC 8, bod 5)."""
+    from app.services import settings as settings_svc
+    limit = timedelta(minutes=settings_svc.get(db, "schvalenie_limit_min"))
+    now = now_utc()
+    return [o for o in orders if o.status == "caka_na_schvalenie" and not o.awaiting_customer
+            and now - o.created_at >= limit]
 
 
 # ---- vytvorenie ----
@@ -107,6 +170,20 @@ def quote(db: Session, data: OrderIn) -> PricedOrder:
     return price_order(db, data.items, data.type, data.zone_id if data.type == "rozvoz" else None)
 
 
+def estimate_for(db: Session, data: OrderIn, priced: PricedOrder) -> timing.Estimate:
+    return timing.estimate(db, data.type, priced.zone.delivery_minutes if priced.zone else 0,
+                           sum(i.qty for i in data.items))
+
+
+def time_warnings(db: Session, data: OrderIn, est: timing.Estimate) -> list[str]:
+    if not data.requested_time:
+        return []
+    dt = _requested_dt(data.requested_time)
+    if dt <= now_local():
+        return []  # to je chyba, nie upozornenie (validate)
+    return timing.requested_time_warnings(db, dt, est)
+
+
 def create_order(db: Session, data: OrderIn, created_by: str | None = None,
                  user_id: int | None = None) -> Order:
     errors = validate(data)
@@ -131,6 +208,9 @@ def create_order(db: Session, data: OrderIn, created_by: str | None = None,
             customer.last_zone_id = data.zone_id
 
     status = "caka_na_schvalenie" if data.requested_time else "prijata"
+    est = estimate_for(db, data, priced)  # pred pridaním objednávky – pec ešte nepozná jej pizze
+    requested = local_to_utc(_requested_dt(data.requested_time)) if data.requested_time else None
+    estimated = requested or local_to_utc(est.ready_at_local)
     order = Order(
         daily_number=next_daily_number(db),
         source="pizzeria" if data.type == "na_mieste" and data.source != "web" else data.source,
@@ -145,7 +225,9 @@ def create_order(db: Session, data: OrderIn, created_by: str | None = None,
         zone_name=priced.zone.name if priced.zone else "",
         payment=data.payment,
         note=data.note,
-        requested_time=local_to_utc(_requested_dt(data.requested_time)) if data.requested_time else None,
+        requested_time=requested,
+        estimated_time=estimated,
+        delivery_minutes=est.delivery_minutes,
         subtotal_cents=priced.subtotal_cents,
         delivery_fee_cents=priced.delivery_fee_cents,
         total_cents=priced.total_cents,

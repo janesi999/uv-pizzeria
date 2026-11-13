@@ -1,5 +1,10 @@
-{% from "pult/_macros.html" import item_line, when, status_buttons with context %}
+{% from "pult/_macros.html" import item_line, when, status_buttons, approval_info with context %}
+<div hidden data-overdue="{{ overdue|length }}"></div>
 {% if error %}<p class="alert">{{ error }}</p>{% endif %}
+{% for o in overdue %}
+  <p class="alert overdue-alert">⚠ Objednávka <a href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a>
+    na {{ o.requested_time|hhmm }} čaká na schválenie kuchyňou už {{ ((now - o.created_at).total_seconds() // 60)|int }} min – pripomeň to kuchyni.</p>
+{% endfor %}
 {% set any_active = groups|map(attribute=1)|map('length')|sum %}
 {% if not any_active %}
   <div class="empty card">Žiadne rozpracované objednávky. <a href="/pult/nova">+ Nová objednávka</a></div>
@@ -9,7 +14,7 @@
   <h2>{{ L.statuses[status] }} <small>({{ orders|length }})</small></h2>
   <div class="cards">
   {% for o in orders %}
-    <article class="order-card type-{{ o.type }} status-{{ o.status }}">
+    <article class="order-card type-{{ o.type }} status-{{ o.status }} {{ 'is-overdue' if o.id in overdue_ids }} {{ 'awaiting-customer' if o.awaiting_customer }}">
       <header>
         <a class="num" href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a>
         <span class="badge type">{{ L.types[o.type] }}</span>
@@ -26,6 +31,7 @@
       <div class="items">{% for i in o.items %}{{ item_line(i) }}{% endfor %}</div>
       {% if o.note %}<div class="order-note">Poznámka: {{ o.note }}</div>{% endif %}
       <div class="sum">{{ o.total_cents|eur }} · {{ L.payments[o.payment] }}</div>
+      {{ approval_info(o, 'list', o.id in overdue_ids, now) }}
       <footer>
         {{ status_buttons(o, next_statuses(o), 'list') }}
         {% if o.status in ('upecena', 'na_ceste') %}<a class="btn" href="/pult/objednavka/{{ o.id }}/balenie">Balenie</a>{% endif %}

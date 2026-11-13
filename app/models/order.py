@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -63,6 +63,8 @@ class Order(Base):
     requested_time: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     estimated_time: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     proposed_time: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # čas rozvozu zóny v čase objednania – kuchyňa musí mať hotovo o toľko skôr
+    delivery_minutes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     subtotal_cents: Mapped[int] = mapped_column(Integer, default=0)
     delivery_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
     total_cents: Mapped[int] = mapped_column(Integer, default=0)
@@ -79,6 +81,24 @@ class Order(Base):
     @property
     def pizza_count(self) -> int:
         return sum(i.qty for i in self.items)
+
+    @property
+    def target_time(self) -> datetime | None:
+        """Kedy to zákazník dostane (UTC): zvolený čas, inak odhad."""
+        return self.requested_time or self.estimated_time
+
+    @property
+    def ready_by(self) -> datetime:
+        """Dokedy musí kuchyňa dopiecť (UTC) – pri rozvoze o čas rozvozu skôr."""
+        t = self.target_time
+        if t is None:
+            return self.created_at
+        return t - timedelta(minutes=self.delivery_minutes or 0)
+
+    @property
+    def awaiting_customer(self) -> bool:
+        """Kuchyňa navrhla iný čas a čaká sa na odpoveď zákazníka."""
+        return self.status == "caka_na_schvalenie" and self.proposed_time is not None
 
 
 class OrderItem(Base):
@@ -140,6 +160,7 @@ class OrderEvent(Base):
     to_status: Mapped[str] = mapped_column(String(30))
     user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # users pribudnú v Etape 4
     user_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)  # napr. „navrhnutý čas 19:30“
     at: Mapped[datetime] = mapped_column(DateTime, default=now_utc)
 
     order: Mapped[Order] = relationship(back_populates="events")
