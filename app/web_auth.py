@@ -14,6 +14,8 @@ ACCESS: dict[str, set[str]] = {
     "/admin": {"admin"},
     "/pult": {"pult", "admin"},
     "/kuchyna": {"pekar", "admin"},
+    "/rozvoz": {"rozvozar", "admin"},
+    "/vyuctovanie": {"pult", "admin"},
 }
 
 

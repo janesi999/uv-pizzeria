@@ -1,0 +1,53 @@
+{% macro card(o, actions) -%}
+  <article class="rcard status-{{ o.status }}">
+    <header>
+      <span class="rnum">#{{ o.daily_number }}</span>
+      <span class="rstat">{{ statuses[o.status] }}</span>
+      <span class="rsum">{{ o.total_cents|eur }} · <strong>{{ payments[o.payment] }}</strong></span>
+    </header>
+    <div class="raddr">{{ o.address }}{% if o.zone_name %} <small>({{ o.zone_name }})</small>{% endif %}</div>
+    <div class="rmeta">
+      {% if o.name %}{{ o.name }} · {% endif %}{% if o.phone %}<a href="tel:{{ o.phone }}">{{ o.phone }}</a>{% endif %}
+      · {{ o.pizza_count }} {{ 'pizza' if o.pizza_count == 1 else 'pizze' if o.pizza_count < 5 else 'pízz' }}
+    </div>
+    {% if o.note %}<div class="rnote">{{ o.note }}</div>{% endif %}
+    <footer>
+      {% for action, label, cls in actions %}
+      <button type="button" class="rbtn {{ cls }}" hx-post="/rozvoz/objednavka/{{ o.id }}/{{ action }}" hx-target="#list"
+              hx-disabled-elt="this">{{ label }}</button>
+      {% endfor %}
+    </footer>
+  </article>
+{%- endmacro %}
+
+{% if error %}<div class="ralert">{{ error }}</div>{% endif %}
+
+<section class="rsummary">
+  <h2>Môj dnešok</h2>
+  <dl>
+    <dt>Objednávky</dt><dd>{{ summary.orders }} ({{ summary.pizzas }} pízz)</dd>
+    <dt>Hotovosť na odovzdanie</dt><dd class="big">{{ summary.by_payment['hotovost']|eur }}</dd>
+    <dt>Karta</dt><dd>{{ summary.by_payment['karta']|eur }}</dd>
+    <dt>Stravenky</dt><dd>{{ summary.by_payment['stravenky']|eur }}</dd>
+    <dt>Spolu</dt><dd><strong>{{ summary.total|eur }}</strong></dd>
+  </dl>
+</section>
+
+<section>
+  <h2>Moje – na ceste <span class="rcount">{{ open|length }}</span></h2>
+  {% for o in open %}{{ card(o, [('dorucene', 'Doručené', 'primary'), ('odznacit', 'Nie je moja', 'ghost')]) }}
+  {% else %}<p class="rempty">Nič nevezieš.</p>{% endfor %}
+</section>
+
+<section>
+  <h2>Nepriradené <span class="rcount">{{ unassigned|length }}</span></h2>
+  <p class="rhelp">Upečené rozvozy a aj tie, ktoré si už odviezol a zabudol si zapísať.</p>
+  {% for o in unassigned %}{{ card(o, [('moja', 'Moja', 'primary')]) }}
+  {% else %}<p class="rempty">Všetko je priradené.</p>{% endfor %}
+</section>
+
+<section>
+  <h2>Moje doručené dnes <span class="rcount">{{ done|length }}</span></h2>
+  {% for o in done %}{{ card(o, [('odznacit', 'Nie je moja', 'ghost')]) }}
+  {% else %}<p class="rempty">Zatiaľ nič.</p>{% endfor %}
+</section>

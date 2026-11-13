@@ -8,13 +8,13 @@ from app.db import get_db
 from app.models import DeliveryZone, Order, OrderItem
 from app.models.order import ACTIVE_STATUSES, FINAL_STATUSES, ORDER_TYPES, PAYMENTS, SOURCES, STATUSES
 from app.schemas import OrderIn
-from app.services import live
+from app.services import couriers, live, timing
 from app.services import orders as order_svc
 from app.services.pricing import PricingError
 from app.models.user import User
 from app.templating import templates
 from app.web_auth import require
-from app.timeutil import local_day_bounds_utc, now_local, now_utc
+from app.timeutil import now_local, now_utc
 
 PULT_ROLES = ("pult", "admin")
 router = APIRouter(prefix="/pult", tags=["pult"], dependencies=[Depends(require(*PULT_ROLES))])
@@ -32,7 +32,7 @@ def _load(db: Session, order_id: str) -> Order:
 
 
 def _today_orders(db: Session) -> tuple[list[Order], list[Order]]:
-    start, end = local_day_bounds_utc(now_local().date())
+    start, end = timing.today_bounds_utc(db)
     q = db.query(Order).options(selectinload(Order.items).selectinload(OrderItem.mods))
     active = q.filter(Order.status.in_(ACTIVE_STATUSES)).order_by(Order.created_at).all()
     done = q.filter(Order.status.in_(FINAL_STATUSES), Order.created_at >= start, Order.created_at < end) \
@@ -45,7 +45,8 @@ def _list_ctx(db: Session) -> dict:
     groups = [(s, [o for o in active if o.status == s]) for s in ACTIVE_STATUSES]
     overdue = order_svc.overdue_approvals(db, active)
     return {"groups": groups, "done": done, "L": LABELS, "next_statuses": order_svc.pult_actions,
-            "overdue": overdue, "overdue_ids": {o.id for o in overdue}, "now": now_utc()}
+            "overdue": overdue, "overdue_ids": {o.id for o in overdue}, "now": now_utc(),
+            "couriers": couriers.active_couriers(db)}
 
 
 # ---------- stránky ----------
@@ -71,7 +72,7 @@ def new_order_page(request: Request, db: Session = Depends(get_db)):
 def order_detail(order_id: str, request: Request, db: Session = Depends(get_db)):
     order = _load(db, order_id)
     return templates.TemplateResponse(request, "pult/detail.html", {
-        "o": order, "L": LABELS, "next": order_svc.pult_actions(order),
+        "o": order, "L": LABELS, "next": order_svc.pult_actions(order), "couriers": couriers.active_couriers(db),
     })
 
 
@@ -127,6 +128,27 @@ def proposal_answer(order_id: str, answer: str, request: Request, view: str = Fo
     live.order_changed(order, "status")
     if view == "detail":
         return HTMLResponse("", headers={"HX-Redirect": f"/pult/objednavka/{order_id}"})
+    return templates.TemplateResponse(request, "pult/_orders.html", _list_ctx(db))
+
+
+@router.post("/objednavka/{order_id}/rozvozar", response_class=HTMLResponse)
+def assign_courier(order_id: str, request: Request, courier_id: str = Form(""), view: str = Form("list"),
+                   db: Session = Depends(get_db), user: User = Depends(require(*PULT_ROLES))):
+    """Priradiť / zmeniť / odobrať rozvozára – kedykoľvek, aj po doručení (SPEC 4.1)."""
+    order = _load(db, order_id)
+    try:
+        couriers.set_courier(db, order, int(courier_id) if courier_id else None, user)
+        db.commit()
+    except (couriers.CourierError, ValueError) as e:
+        db.rollback()
+        if view == "list":
+            return templates.TemplateResponse(request, "pult/_orders.html", {**_list_ctx(db), "error": str(e)})
+        raise HTTPException(409, str(e))
+    live.order_changed(order, "courier")
+    if view == "detail":
+        return HTMLResponse("", headers={"HX-Redirect": f"/pult/objednavka/{order_id}"})
+    if view == "vyuctovanie":
+        return HTMLResponse("", headers={"HX-Refresh": "true"})
     return templates.TemplateResponse(request, "pult/_orders.html", _list_ctx(db))
 
 

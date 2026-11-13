@@ -50,6 +50,7 @@ Používa obsluha aj čašníčky.
 - **Pohľad na balenie:** pri upečenej objednávke jasný súpis, čo ide do ktorej krabice (pizza, prílohy, dresingy, poznámka), a súhrn na odovzdanie kuriérovi (adresa, telefón, suma, spôsob platby).
 - Upozornenie na nové webové objednávky (zvuk + vizuálne).
 - Upozornenie, ak objednávku na čas nikto v kuchyni neschválil do 10 minút.
+- **Priradenie rozvozára:** pri objednávke na rozvoz sa ťukne na farebné tlačidlo s menom rozvozára a objednávka sa zapíše k nemu. Dá sa to urobiť hneď pri odchode (upečená → `na_ceste`), ale aj **neskôr**, kedykoľvek počas dňa, aj pri už doručenej objednávke. Priradenie nie je podmienkou pre zmenu stavu. Rozvozára sa dá kedykoľvek zmeniť (oprava omylu). V zozname objednávok je pri nej farba a meno rozvozára, nepriradené rozvozy sú zvýraznené.
 - **Webovú objednávku zamietne jedným ťuknutím** (bez potvrdzovacieho okna), kým sa nezačne piecť. **Veľkú webovú objednávku** (viď 4.4) môže schváliť.
 
 ### 4.2 Kuchyňa (tablet, rola `pekar`)
@@ -63,6 +64,12 @@ Používa obsluha aj čašníčky.
 - **Webovú objednávku zamietne jedným ťuknutím**, kým sa nezačne piecť. Veľkú webovú objednávku (viď 4.4) môže schváliť.
 - Zvukové upozornenie pri novej objednávke a pri objednávke čakajúcej na schválenie.
 
+### 4.3a Rozvozár (mobil, rola `rozvozar`)
+- Rozvozár sa prihlási PIN-om na svojom mobile a vidí dnešné objednávky na rozvoz, ktoré ešte nie sú priradené nikomu (adresa, telefón, suma, platba, stav) – upečené aj tie, ktoré už odviezol a zabudol si ich zapísať.
+- Tlačidlom **„Moja“** si objednávku zapíše na seba (aj dodatočne). Ak je upečená, prejde do `na_ceste`; tlačidlom **„Doručené“** ju ukončí. Omylom zapísanú objednávku si môže sám odznačiť, kým deň nie je uzavretý.
+- Vidí svoj priebežný súčet za dnešok (rovnaké členenie ako v prehľade dňa).
+- Zapísať objednávku na rozvozára sa dá z pultu aj z jeho mobilu, výsledok je rovnaký.
+
 ### 4.3 Admin (rola `admin`)
 - Správa pízz, príloh, príplatkov, zón rozvozu (cena dopravy, minimálna objednávka, čas rozvozu).
 - Dostupnosť položiek (vypredané → na webe sa nedá objednať).
@@ -71,6 +78,13 @@ Používa obsluha aj čašníčky.
 - **Posledná objednávka** pre každý deň zvlášť (napr. 22:45), vedľa otváracích hodín. Ak nie je vyplnená, platí čas zatvorenia.
 - Používatelia a PIN kódy.
 - Jednoduchý prehľad dňa (počet objednávok, tržba podľa spôsobu platby).
+- Rozvozári: pridanie ako používateľ s rolou `rozvozar`, menom, PIN-om a **farbou** (farba sa zobrazuje na pulte).
+- **Vyúčtovanie dňa** (vidí admin aj pult, dá sa vytlačiť):
+  - rozdelené na dve časti: **Rozvoz** a **Pizzeria**;
+  - **Rozvoz – pre každého rozvozára:** počet objednávok, počet pízz, **hotovosť (suma na odovzdanie)**, karta, stravenky, spolu (vrátane dopravy); riadok **„Nepriradené“** s upozornením, ak niektoré rozvozy ešte nemajú rozvozára (dajú sa priradiť priamo odtiaľ);
+  - **Pizzeria** (osobný odber + na mieste spolu, bez farebného rozlíšenia): počet objednávok, počet pízz, hotovosť, karta, stravenky, spolu;
+  - zrušené a zamietnuté objednávky sa nezapočítavajú; deň sa počíta podľa otváracích hodín (objednávky po polnoci pri neskorom zatváraní patria k predošlému dňu);
+  - výber dátumu, aby sa dali pozrieť aj predošlé dni.
 
 ### 4.4 Verejný web (cloud)
 - Moderný, mobilom orientovaný dizajn (väčšina zákazníkov objednáva z mobilu), slovenčina.
@@ -118,7 +132,7 @@ orders            id (UUID), daily_number, source (telefon/pizzeria/web),
                   payment (karta/hotovost/stravenky), note,
                   requested_time, estimated_time, proposed_time,
                   subtotal_cents, delivery_fee_cents, total_cents,
-                  created_by, created_at, updated_at
+                  courier_id (rozvozár), created_by, created_at, updated_at
 
 order_items       id, order_id, pizza_id, pizza_name, unit_price_cents, qty, note,
                   half_pizza_id, half_pizza_name   -- pri pol na pol
@@ -126,7 +140,7 @@ order_item_mods   id, order_item_id, kind (extra/surcharge), ref_id, name, price
                   included (bool – zahrnuté v cene, napr. UV pizza)
 
 order_events      id, order_id, from_status, to_status, user_id, at
-users             id, name, role (admin/pult/pekar), pin_hash, active
+users             id, name, role (admin/pult/pekar/rozvozar), pin_hash, color, active
 settings          key, value
 ```
 

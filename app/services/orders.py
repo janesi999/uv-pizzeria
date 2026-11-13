@@ -9,7 +9,7 @@ from app.models import Customer, Order, OrderEvent, OrderItem, OrderItemMod
 from app.schemas import TIME_RE, OrderIn
 from app.services import timing
 from app.services.pricing import PricedOrder, PricingError, price_order
-from app.timeutil import hhmm, local_day_bounds_utc, local_to_utc, now_local, now_utc
+from app.timeutil import hhmm, local_to_utc, now_local, now_utc
 
 
 class OrderError(ValueError):
@@ -146,8 +146,10 @@ def overdue_approvals(db: Session, orders: list[Order]) -> list[Order]:
 # ---- vytvorenie ----
 
 def next_daily_number(db: Session, now: datetime | None = None) -> int:
-    day = (now or now_local()).date()
-    start, end = local_day_bounds_utc(day)
+    """Poradové číslo v rámci pracovného dňa – pri zatváraní po polnoci sa o polnoci nezačína od 1."""
+    from app.services import settings as settings_svc
+    hours = settings_svc.get(db, "otvaracie_hodiny")
+    start, end = timing.business_day_bounds_utc(hours, timing.business_day(hours, now or now_local()))
     current = db.query(func.max(Order.daily_number)).filter(
         Order.created_at >= start, Order.created_at < end).scalar()
     return (current or 0) + 1

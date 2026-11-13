@@ -19,6 +19,33 @@
     </select>
     {% if errors.role %}<div class="error">{{ errors.role }}</div>{% endif %}
   </div>
+  <div class="field {{ 'has-error' if errors.color }}" id="color-field">
+    <label>Farba rozvozára (tlačidlo na pulte)</label>
+    <div class="color-pick">
+      {% for c in colors %}
+      <label class="swatch" style="--c: {{ c }}"><input type="radio" name="color" value="{{ c }}" {{ 'checked' if values.color == c }}><span></span></label>
+      {% endfor %}
+      <label class="swatch-custom">iná: <input type="color" name="color" value="{{ values.color if values.color and values.color not in colors else '#333333' }}"
+             {{ 'checked' if values.color and values.color not in colors }} onclick="this.form.querySelectorAll('input[type=radio][name=color]').forEach(r => r.checked = false)"></label>
+    </div>
+    {% if errors.color %}<div class="error">{{ errors.color }}</div>{% endif %}
+  </div>
+  <script>
+    // farba má zmysel len pri rozvozárovi
+    (() => {
+      const role = document.getElementById("f-role"), field = document.getElementById("color-field");
+      const custom = field.querySelector("input[type=color]");
+      const sync = () => {
+        field.hidden = role.value !== "rozvozar";
+        // vlastná farba sa odošle, len ak nie je vybraná žiadna z ponuky
+        custom.disabled = !!field.querySelector("input[type=radio]:checked");
+      };
+      role.addEventListener("change", sync);
+      field.addEventListener("change", sync);
+      custom.addEventListener("click", () => { custom.disabled = false; });
+      sync();
+    })();
+  </script>
   {% if u %}
   <div class="field">
     <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if values.active }}> Aktívny (môže sa prihlásiť)</label>

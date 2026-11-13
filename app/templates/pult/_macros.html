@@ -68,3 +68,25 @@
     </button>
   {% endfor %}
 {%- endmacro %}
+
+
+{# farebné tlačidlá rozvozárov – ťuk priradí, ťuk na vybraného ho odoberie (SPEC 4.1) #}
+{% macro courier_buttons(o, couriers, view, compact=false) -%}
+  {% if o.type == 'rozvoz' and o.status not in ('zrusena', 'zamietnuta') %}
+  <div class="couriers {{ 'compact' if compact }} {{ 'needs-courier' if o.needs_courier }}" role="group" aria-label="Rozvozár">
+    {% if not compact %}<span class="couriers-label">{{ 'Rozvozár:' if o.courier_id else 'Rozvozár: nepriradený' }}</span>{% endif %}
+    {% set listed = couriers|map(attribute='id')|list %}
+    {% for c in couriers %}
+      {% set on = o.courier_id == c.id %}
+      <button type="button" class="courier {{ 'on' if on }}" style="--c: {{ c.color or '#666' }}"
+              title="{{ 'Odobrať ' ~ c.name if on else 'Priradiť ' ~ c.name }}" aria-pressed="{{ 'true' if on else 'false' }}"
+              hx-post="/pult/objednavka/{{ o.id }}/rozvozar" hx-vals='{"courier_id": "{{ '' if on else c.id }}", "view": "{{ view }}"}'
+              {% if view == 'list' %}hx-target="#orders"{% endif %}>{{ c.name[:1] if compact else c.name }}</button>
+    {% endfor %}
+    {% if o.courier and o.courier_id not in listed %}
+      <span class="courier on" style="--c: {{ o.courier.color or '#666' }}">{{ o.courier.name }}</span>
+    {% endif %}
+    {% if not couriers %}<span class="small">Žiadni rozvozári – pridaj ich v Admine.</span>{% endif %}
+  </div>
+  {% endif %}
+{%- endmacro %}

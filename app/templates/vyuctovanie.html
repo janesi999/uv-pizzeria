@@ -1,0 +1,81 @@
+{% extends "pult/base.html" %}
+{% from "pult/_macros.html" import courier_buttons with context %}
+{% block title %}Vyúčtovanie {{ s.day.strftime('%-d. %-m. %Y') }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vyuctovanie.css">{% endblock %}
+{% macro money_row(r, strong=false) -%}
+  <td class="num">{{ r.orders }}</td>
+  <td class="num">{{ r.pizzas }}</td>
+  {% for p in payments %}<td class="num {{ 'cash' if p == 'hotovost' }}">{{ r.by_payment[p]|eur }}</td>{% endfor %}
+  <td class="num"><strong>{{ r.total|eur }}</strong></td>
+{%- endmacro %}
+{% macro head(first) -%}
+  <thead><tr><th>{{ first }}</th><th class="num">Obj.</th><th class="num">Pízz</th>
+    {% for p, label in payments.items() %}<th class="num">{{ label }}{% if p == 'hotovost' %} <span class="small">(odovzdať)</span>{% endif %}</th>{% endfor %}
+    <th class="num">Spolu</th></tr></thead>
+{%- endmacro %}
+{% block content %}
+<div class="pagehead">
+  <h1>Vyúčtovanie <small>{{ s.day.strftime('%-d. %-m. %Y') }}{% if s.day == today %} · dnes{% endif %}</small></h1>
+  <form class="row noprint" method="get" action="/vyuctovanie">
+    <a class="btn" href="/vyuctovanie?den={{ prev.isoformat() }}" aria-label="Predošlý deň">←</a>
+    <input type="date" name="den" value="{{ s.day.isoformat() }}" max="{{ today.isoformat() }}" onchange="this.form.submit()">
+    {% if next %}<a class="btn" href="/vyuctovanie?den={{ next.isoformat() }}" aria-label="Ďalší deň">→</a>{% endif %}
+    <button type="button" class="btn" onclick="window.print()">Tlačiť</button>
+  </form>
+</div>
+
+{% if s.unassigned.orders %}
+<p class="alert noprint">⚠ {{ s.unassigned.orders }} {{ 'rozvoz nemá' if s.unassigned.orders == 1 else 'rozvozy nemajú' if s.unassigned.orders < 5 else 'rozvozov nemá' }} priradeného rozvozára – priraď ich nižšie, inak nesedí hotovosť.</p>
+{% endif %}
+
+<section class="card">
+  <h2>Rozvoz</h2>
+  <div class="tablewrap">
+  <table class="settle">
+    {{ head("Rozvozár") }}
+    <tbody>
+    {% for r in s.couriers %}
+      <tr><td><span class="dot" style="background: {{ r.color or '#666' }}"></span>{{ r.label }}</td>{{ money_row(r) }}</tr>
+    {% endfor %}
+      <tr class="{{ 'warn-row' if s.unassigned.orders }}"><td>Nepriradené</td>{{ money_row(s.unassigned) }}</tr>
+    </tbody>
+    <tfoot><tr><th>Rozvoz spolu</th>{{ money_row(s.delivery_total) }}</tr></tfoot>
+  </table>
+  </div>
+
+  {% if s.unassigned_orders %}
+  <h3>Nepriradené rozvozy</h3>
+  <ul class="unassigned">
+    {% for o in s.unassigned_orders %}
+    <li>
+      <span><a href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a> · {{ o.address }} · {{ o.total_cents|eur }} ({{ payments[o.payment] }}) · {{ statuses[o.status] }}</span>
+      <span class="noprint">{{ courier_buttons(o, couriers, 'vyuctovanie') }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Pizzeria <small>(osobný odber + na mieste)</small></h2>
+  <div class="tablewrap">
+  <table class="settle">
+    {{ head("") }}
+    <tbody><tr><td>Pizzeria</td>{{ money_row(s.pizzeria) }}</tr></tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Spolu za deň</h2>
+  <div class="tablewrap">
+  <table class="settle">
+    {{ head("") }}
+    <tbody><tr><td>Všetko</td>{{ money_row(s.total) }}</tr></tbody>
+  </table>
+  </div>
+  <p class="small">Zrušené a zamietnuté objednávky sa nezapočítavajú{% if s.excluded %} ({{ s.excluded }}){% endif %}.
+    {% if s.total.open_orders %}{{ s.total.open_orders }} objednávok ešte nie je ukončených (doručená / vydaná) – sú započítané.{% endif %}
+    Deň sa počíta podľa otváracích hodín: pri zatváraní po polnoci patria objednávky do hodiny po zatvorení k tomuto dňu.</p>
+</section>
+{% endblock %}

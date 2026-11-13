@@ -107,6 +107,40 @@ def last_order_today(hours: dict, dt_local: datetime) -> str | None:
     return h.get("last") or None
 
 
+# ---------- pracovný deň (SPEC 4.3: objednávky po polnoci pri neskorom zatváraní patria k predošlému dňu) ----------
+
+AFTER_CLOSE_GRACE = timedelta(hours=1)  # objednávky prijaté chvíľu po zatvorení (pult) patria ešte k tomu dňu
+
+
+def day_start(hours: dict, day: date) -> datetime:
+    """Začiatok pracovného dňa `day` (lokálne, aware): polnoc, alebo neskôr, ak predošlý deň zatvára po polnoci."""
+    midnight = datetime.combine(day, datetime.min.time(), tzinfo=TZ)
+    prev = _window(hours, day - timedelta(days=1))
+    if prev and prev[1] > midnight:
+        return prev[1] + AFTER_CLOSE_GRACE
+    return midnight
+
+
+def business_day(hours: dict, dt_local: datetime) -> date:
+    d = dt_local.date()
+    return d if dt_local >= day_start(hours, d) else d - timedelta(days=1)
+
+
+def business_day_bounds_utc(hours: dict, day: date) -> tuple[datetime, datetime]:
+    from app.timeutil import local_to_utc
+    return local_to_utc(day_start(hours, day)), local_to_utc(day_start(hours, day + timedelta(days=1)))
+
+
+def current_business_day(db: Session) -> date:
+    return business_day(settings_svc.get(db, "otvaracie_hodiny"), now_local())
+
+
+def today_bounds_utc(db: Session) -> tuple[datetime, datetime]:
+    """Hranice aktuálneho pracovného dňa v UTC (pre „dnešné“ objednávky)."""
+    hours = settings_svc.get(db, "otvaracie_hodiny")
+    return business_day_bounds_utc(hours, business_day(hours, now_local()))
+
+
 def is_open_at(hours: dict, dt_local: datetime) -> bool:
     for day in (dt_local.date(), dt_local.date() - timedelta(days=1)):
         w = _window(hours, day)

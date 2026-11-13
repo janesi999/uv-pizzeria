@@ -28,7 +28,7 @@ SESSION_DAYS = 30
 RENEW_AFTER_SECONDS = 24 * 3600  # cookie sa predĺži najviac raz denne
 
 # kam sa kto dostane a kam ide po prihlásení
-ROLE_HOME = {"admin": "/pult", "pult": "/pult", "pekar": "/kuchyna"}
+ROLE_HOME = {"admin": "/pult", "pult": "/pult", "pekar": "/kuchyna", "rozvozar": "/rozvoz"}
 
 
 class AuthError(ValueError):

@@ -1,5 +1,5 @@
 {% extends "pult/base.html" %}
-{% from "pult/_macros.html" import item_line, when, status_buttons, approval_info with context %}
+{% from "pult/_macros.html" import item_line, when, status_buttons, approval_info, courier_buttons with context %}
 {% block title %}Objednávka #{{ o.daily_number }}{% endblock %}
 {% block content %}
 <div class="pagehead">
@@ -37,6 +37,7 @@
   </section>
 </div>
 {% if o.status == 'caka_na_schvalenie' %}<div class="card">{{ approval_info(o, 'detail') }}</div>{% endif %}
+{% if o.type == 'rozvoz' %}<div class="card">{{ courier_buttons(o, couriers, 'detail') }}</div>{% endif %}
 {% if next %}
 <div class="actions row">{{ status_buttons(o, next, 'detail') }}</div>
 {% endif %}

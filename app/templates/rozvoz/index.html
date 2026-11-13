@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rozvoz · UV Pizzeria</title>
+  <link rel="stylesheet" href="/static/admin.css">
+  <link rel="stylesheet" href="/static/rozvoz.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/live.js" defer></script>
+{% include "_pwa_head.html" %}
+</head>
+<body class="rozvoz" style="--me: {{ me.color or '#b3261e' }}">
+  <header class="rbar">
+    <span class="rme">{{ me.name }}</span>
+    <span class="live-status" data-live-status data-state="connecting">●</span>
+    <form method="post" action="/odhlasenie"><button class="rbtn ghost" type="submit">Odhlásiť</button></form>
+  </header>
+  <main id="list" hx-get="/rozvoz/zoznam" hx-trigger="live-refresh, every 30s" hx-swap="innerHTML" data-live>
+    {% include "rozvoz/_list.html" %}
+  </main>
+</body>
+</html>

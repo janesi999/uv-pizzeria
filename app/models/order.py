@@ -5,6 +5,7 @@ from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.models.user import User
 from app.timeutil import now_utc
 
 # ---- číselníky ----
@@ -68,11 +69,14 @@ class Order(Base):
     subtotal_cents: Mapped[int] = mapped_column(Integer, default=0)
     delivery_fee_cents: Mapped[int] = mapped_column(Integer, default=0)
     total_cents: Mapped[int] = mapped_column(Integer, default=0)
+    # rozvozár – dá sa priradiť aj dodatočne (po doručení) a kedykoľvek zmeniť
+    courier_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc, onupdate=now_utc)
 
     customer: Mapped[Customer | None] = relationship(back_populates="orders")
+    courier: Mapped["User | None"] = relationship(lazy="joined")
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", order_by="OrderItem.id")
     events: Mapped[list["OrderEvent"]] = relationship(
@@ -94,6 +98,11 @@ class Order(Base):
         if t is None:
             return self.created_at
         return t - timedelta(minutes=self.delivery_minutes or 0)
+
+    @property
+    def needs_courier(self) -> bool:
+        """Rozvoz, ktorý už odchádza / odišiel, ale nemá zapísaného rozvozára – na pulte zvýraznený."""
+        return self.type == "rozvoz" and self.courier_id is None and self.status in ("upecena", "na_ceste", "dorucena")
 
     @property
     def size_check(self) -> bool:

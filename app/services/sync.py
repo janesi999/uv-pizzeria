@@ -29,7 +29,7 @@ from app.services import settings as settings_svc
 from app.services import timing
 from app.services.cloud import SYNC_SETTINGS
 from app.services.menu import menu_payload
-from app.timeutil import local_day_bounds_utc, now_local, now_utc
+from app.timeutil import now_local, now_utc
 
 log = logging.getLogger("uvicorn.error")
 VERSION = "etapa7"
@@ -86,7 +86,7 @@ def _iso(dt: datetime | None) -> str | None:
 def _updates(db: Session, since: datetime | None) -> list[dict]:
     q = db.query(Order).filter(Order.source == "web")
     if since is None:  # po štarte pošleme stav všetkých dnešných webových objednávok
-        q = q.filter(Order.created_at >= local_day_bounds_utc(now_local().date())[0])
+        q = q.filter(Order.created_at >= timing.today_bounds_utc(db)[0])
     else:
         q = q.filter(Order.updated_at >= since)
     return [{"id": o.id, "status": o.status, "daily_number": o.daily_number,

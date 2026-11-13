@@ -1,4 +1,4 @@
-{% from "pult/_macros.html" import item_line, when, status_buttons, approval_info with context %}
+{% from "pult/_macros.html" import item_line, when, status_buttons, approval_info, courier_buttons with context %}
 <div hidden data-overdue="{{ overdue|length }}"></div>
 {% if error %}<p class="alert">{{ error }}</p>{% endif %}
 {% for o in overdue %}
@@ -14,7 +14,7 @@
   <h2>{{ L.statuses[status] }} <small>({{ orders|length }})</small></h2>
   <div class="cards">
   {% for o in orders %}
-    <article class="order-card type-{{ o.type }} status-{{ o.status }} {{ 'is-overdue' if o.id in overdue_ids }} {{ 'awaiting-customer' if o.awaiting_customer }}">
+    <article class="order-card type-{{ o.type }} status-{{ o.status }} {{ 'is-overdue' if o.id in overdue_ids }} {{ 'awaiting-customer' if o.awaiting_customer }} {{ 'needs-courier' if o.needs_courier }}">
       <header>
         <a class="num" href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a>
         <span class="badge type">{{ L.types[o.type] }}</span>
@@ -32,6 +32,7 @@
       {% if o.note %}<div class="order-note">Poznámka: {{ o.note }}</div>{% endif %}
       <div class="sum">{{ o.total_cents|eur }} · {{ L.payments[o.payment] }}</div>
       {{ approval_info(o, 'list', o.id in overdue_ids, now) }}
+      {{ courier_buttons(o, couriers, 'list') }}
       <footer>
         {{ status_buttons(o, next_statuses(o), 'list') }}
         {% if o.status in ('upecena', 'na_ceste') %}<a class="btn" href="/pult/objednavka/{{ o.id }}/balenie">Balenie</a>{% endif %}
@@ -49,7 +50,7 @@
   <table>
     <tbody>
     {% for o in done %}
-      <tr>
+      <tr class="{{ 'needs-courier' if o.needs_courier }}">
         <td><a href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a></td>
         <td>{{ L.types[o.type] }}</td>
         <td>{{ o.name or (('Stôl ' ~ o.table_number) if o.table_number else '') }}</td>
@@ -57,6 +58,7 @@
         <td class="num">{{ o.total_cents|eur }}</td>
         <td><span class="badge status-{{ o.status }}">{{ L.statuses[o.status] }}</span></td>
         <td class="small">{{ o.updated_at|hhmm }}</td>
+        <td>{{ courier_buttons(o, couriers, 'list', compact=true) }}</td>
       </tr>
     {% endfor %}
     </tbody>

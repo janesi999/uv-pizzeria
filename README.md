@@ -118,13 +118,27 @@ Ako to funguje:
   (Etapa 9). Parameter `?api=` sa na verejnej adrese ignoruje, aby podvrhnutý odkaz nemohol posielať
   údaje zákazníkov na cudzí server. Poistku kontroluje test aj krok v nasadení (`pages.yml`).
 
+## Rozvozári a vyúčtovanie dňa
+
+- **Rozvozár** = používateľ s rolou *Rozvozár* a farbou (Admin → Používatelia). Prihlási sa PIN-om na mobile
+  a dostane sa na `/rozvoz`: nepriradené dnešné rozvozy, „Moja“ (aj dodatočne), „Doručené“, „Nie je moja“
+  (oprava omylu v aktuálnom dni) a svoj súčet (hotovosť na odovzdanie, karta, stravenky).
+- **Pult:** pri každom rozvoze farebné tlačidlá rozvozárov – ťuk priradí, ťuk na vybraného ho odoberie.
+  Dá sa kedykoľvek, aj po doručení. Rozvozy bez rozvozára (upečené / na ceste / doručené) sú zvýraznené.
+- **Vyúčtovanie** (`/vyuctovanie`, pult aj admin): výber dátumu, tlač; Rozvoz po rozvozároch + „Nepriradené“
+  (dajú sa priradiť priamo tam), Pizzeria (osobný odber + na mieste), všetko podľa spôsobu platby.
+  Zrušené a zamietnuté sa nepočítajú.
+- **Pracovný deň:** pri zatváraní po polnoci patria objednávky do hodiny po zatvorení k predošlému dňu
+  (vyúčtovanie, zoznam na pulte, číslovanie objednávok).
+
 ## Prihlásenie a roly
 
 | Rola | Vidí |
 |---|---|
 | Admin | všetko (pult, kuchyňa, admin, používatelia) |
-| Pult | pult – objednávky, nová objednávka, balenie |
+| Pult | pult – objednávky, nová objednávka, balenie, vyúčtovanie |
 | Pekár | kuchyňa |
+| Rozvozár | svoje rozvozy na mobile (`/rozvoz`) |
 
 - PIN má 4–8 číslic, ukladá sa len ako hash. Po 5 zlých pokusoch sa účet na 5 minút zamkne.
 - Prihlásenie platí 30 dní a pri používaní sa predlžuje (kuchynský tablet sa počas smeny neodhlási).

@@ -5,7 +5,8 @@
   <h1>Používatelia</h1>
   <a class="btn primary" href="/admin/pouzivatelia/nova">+ Pridať používateľa</a>
 </div>
-<p class="help">Každý sa prihlasuje ťuknutím na svoje meno a PIN kódom. Admin vidí všetko, pult vidí objednávky, pekár kuchyňu.
+<p class="help">Každý sa prihlasuje ťuknutím na svoje meno a PIN kódom. Admin vidí všetko, pult vidí objednávky a vyúčtovanie,
+  pekár kuchyňu, rozvozár svoje rozvozy na mobile.
   Zmena PIN-u alebo deaktivácia používateľa ho odhlási zo všetkých zariadení.</p>
 <div class="tablewrap">
 <table>
@@ -14,7 +15,7 @@
   {% for u in users %}
     <tr class="{{ '' if u.active else 'muted' }}">
       <td><a href="/admin/pouzivatelia/{{ u.id }}">{{ u.name }}</a></td>
-      <td>{{ roles[u.role] }}</td>
+      <td>{% if u.role == 'rozvozar' and u.color %}<span class="dot" style="background: {{ u.color }}"></span>{% endif %}{{ roles[u.role] }}</td>
       <td>{% if not u.active %}neaktívny{% elif u.locked_until and u.locked_until > now %}<span class="error">zamknutý (zlé PIN-y)</span>{% else %}aktívny{% endif %}</td>
       <td class="small">{{ u.last_login_at|dmhm if u.last_login_at else '—' }}</td>
     </tr>

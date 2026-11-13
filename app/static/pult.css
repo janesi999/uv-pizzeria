@@ -167,3 +167,14 @@ body.live-offline .topbar { box-shadow: inset 0 -3px 0 var(--err); }
 .ing .ing-name { flex: 1; min-width: 8rem; }
 .ing.removed .ing-name { text-decoration: line-through; color: var(--err); font-weight: 600; }
 .ing select { min-height: 40px; }
+
+/* ---- rozvozári ---- */
+.couriers { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.couriers-label { font-size: .85rem; color: var(--muted); }
+.needs-courier .couriers-label, .couriers.needs-courier .couriers-label { color: var(--err); font-weight: 700; }
+.courier { font: inherit; font-weight: 700; min-height: 40px; padding: .25rem .8rem; border-radius: 999px; cursor: pointer;
+  border: 2px solid var(--c); background: transparent; color: var(--text); }
+.courier.on { background: var(--c); color: #fff; }
+.couriers.compact .courier { min-height: 34px; min-width: 34px; padding: 0 .5rem; }
+.order-card.needs-courier { box-shadow: 0 0 0 3px var(--err) inset; }
+tr.needs-courier td { background: var(--err-bg); }

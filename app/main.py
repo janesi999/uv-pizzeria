@@ -14,7 +14,7 @@ from app.config import AppMode, Settings, get_settings
 from app import db_check, web_auth
 from app.db import SessionLocal, engine, get_db
 from app.ratelimit import RateLimiter
-from app.routers import admin, admin_users, api, auth, cas, cloud, kuchyna, live, pult, pwa
+from app.routers import admin, admin_users, api, auth, cas, cloud, kuchyna, live, pult, pwa, rozvoz, vyuctovanie
 from app.services import sync
 from app.templating import templates
 
@@ -65,6 +65,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(kuchyna.router)
         app.include_router(live.router)
         app.include_router(cas.router)
+        app.include_router(rozvoz.router)
+        app.include_router(vyuctovanie.router)
 
     def status(db: Session) -> dict:
         journal = db.execute(text("PRAGMA journal_mode")).scalar()

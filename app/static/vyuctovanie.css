@@ -1,0 +1,14 @@
+.settle td.num, .settle th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.settle td.cash { font-weight: 700; }
+.settle tfoot th { text-align: left; border-top: 2px solid var(--line); }
+.settle tr.warn-row td { background: var(--err-bg); color: var(--err); font-weight: 700; }
+.unassigned { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.unassigned li { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; justify-content: space-between;
+  border: 1px solid var(--line); border-radius: 10px; padding: .5rem .75rem; }
+.dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .4rem; vertical-align: middle; }
+@media print {
+  .noprint, .topbar { display: none !important; }
+  body { background: #fff; color: #000; }
+  .card { border: 1px solid #999; break-inside: avoid; }
+  .settle tr.warn-row td { background: none; color: #000; }
+}
