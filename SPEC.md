@@ -68,6 +68,7 @@ Používa obsluha aj čašníčky.
 - Dostupnosť položiek (vypredané → na webe sa nedá objednať).
 - Nastavenia odhadu času, otváracie hodiny, vypínač „prijímame web objednávky“.
 - Limity webových objednávok: **max. počet pízz** (predvolene 10) a **počet pízz, nad ktorý sa webová objednávka najprv schvaľuje** (predvolene 5).
+- **Posledná objednávka** pre každý deň zvlášť (napr. 22:45), vedľa otváracích hodín. Ak nie je vyplnená, platí čas zatvorenia.
 - Používatelia a PIN kódy.
 - Jednoduchý prehľad dňa (počet objednávok, tržba podľa spôsobu platby).
 
@@ -84,6 +85,7 @@ Používa obsluha aj čašníčky.
   - Webová objednávka **nad nastaviteľný počet pízz** (predvolene 5) ide do `caka_na_schvalenie` aj keď je „čo najskôr“. Potvrdí ju pult alebo kuchyňa (napr. po telefonickom overení); odhad času sa počíta od schválenia.
   - Pult aj pekár môžu webovú objednávku **zamietnuť jedným ťuknutím**, kým sa nezačne piecť (`caka_na_schvalenie` alebo `prijata`). Zákazník na webe uvidí „Zamietnutá – zavolajte nám“.
   - Na pult (telefón, objednávky v pizzerii) sa tieto limity nevzťahujú.
+- Web prijíma objednávky **do času poslednej objednávky vrátane** (pri 22:45 sa objednávka odoslaná o 22:44 alebo 22:45 ešte prijme, o 22:46 už nie). Rozhoduje čas prijatia na serveri. Objednávka na konkrétny čas musí byť odoslaná do poslednej objednávky, zvolený čas môže byť najneskôr do zatvorenia. Na pult (telefonické objednávky) sa obmedzenie nevzťahuje.
 
 ## 5. Menu a pravidlá cien
 

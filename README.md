@@ -104,8 +104,10 @@ Ako to funguje:
 - Menu, zóny a nastavenia sa do cloudu posielajú automaticky pri zmene (rovnaké tabuľky, rovnaký výpočet ceny).
 - Objednávka z webu čaká v cloude (`outbox`), kým ju pizzeria nepotvrdí. Opakované doručenie nevytvorí
   duplikát (rovnaké UUID). Po 48 h sa doručené objednávky z cloudu zmažú (osobné údaje).
-- Web neprijíma objednávky, keď: pizzeria sa neozvala > 2 min, web objednávky sú vypnuté, je zatvorené.
-  Vtedy ukáže „Momentálne prijímame objednávky len telefonicky“.
+- Web neprijíma objednávky, keď: pizzeria sa neozvala > 2 min, web objednávky sú vypnuté, je zatvorené
+  alebo je po **poslednej objednávke** (Admin → Nastavenia, pri každom dni; prijíma sa do tej minúty vrátane,
+  rozhoduje čas na serveri; prázdne = čas zatvorenia). Vtedy ukáže, že objednávky sú len telefonicky.
+  Na pult sa to nevzťahuje.
 - Zákazník po odoslaní vidí stav (prijatá #12, pečie sa…); zmena stavu sa do cloudu dostane do ~15 s.
 - Na pulte je stav spojenia: **Web: online / bez spojenia / vypnutý**.
 - `SYNC_TOKEN` (spoločné tajomstvo) si `tools/dev.py` vygeneruje sám. Na ostrom nasadení (Etapa 9)

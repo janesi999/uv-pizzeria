@@ -120,7 +120,14 @@ def status(db: Session) -> Status:
         return Status(False, "offline", phone_only, phone, queue)
     if not s["prijimame_web_objednavky"] or not hb["accepting"]:
         return Status(False, "vypnute", phone_only, phone, queue)
-    if not timing.is_open_at(s["otvaracie_hodiny"], now_local()):
+    now = now_local()
+    hours = s["otvaracie_hodiny"]
+    if not timing.accepting_at(hours, now):  # rozhoduje čas prijatia na serveri (SPEC 4.4)
+        last = timing.last_order_today(hours, now)
+        if last and timing.is_open_at(hours, now):
+            return Status(False, "po_poslednej",
+                          f"Dnes už objednávky cez web neprijímame (posledná objednávka o {last}). "
+                          f"Zavolajte nám: {phone}", phone, queue)
         return Status(False, "zatvorene", "Momentálne máme zatvorené. Objednávky prijímame počas otváracích hodín.",
                       phone, queue)
     return Status(True, "online", "", phone, queue)

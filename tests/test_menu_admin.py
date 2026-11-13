@@ -160,7 +160,7 @@ def test_admin_settings(client, db):
     assert vals["manualne_navysenie_min"] == 20
     assert vals["prijimame_web_objednavky"] is False
     assert vals["otvaracie_hodiny"]["po"]["closed"] is True
-    assert vals["otvaracie_hodiny"]["ut"] == {"open": "11:00", "close": "22:00", "closed": False}
+    assert vals["otvaracie_hodiny"]["ut"] == {"open": "11:00", "close": "22:00", "last": "", "closed": False}
 
 
 def test_admin_settings_validation(client, db):

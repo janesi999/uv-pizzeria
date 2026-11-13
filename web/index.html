@@ -47,8 +47,8 @@
     </div>
     <p class="mt-3 text-sm" x-show="settings" x-cloak>
       <span class="inline-block rounded-full px-2.5 py-0.5 font-semibold"
-            :class="isOpenNow ? 'bg-green-100 text-green-900' : 'bg-white/20'"
-            x-text="isOpenNow ? 'Otvorené' : 'Zatvorené'"></span>
+            :class="isAcceptingNow ? 'bg-green-100 text-green-900' : 'bg-white/20'"
+            x-text="openBadge"></span>
       <span class="ml-1 text-white/90" x-text="todayHoursText"></span>
     </p>
   </div>
@@ -71,8 +71,9 @@
   </section>
 
   <!-- zatvorené / len telefonicky -->
-  <div x-show="config.demo && settings && !isOpenNow" x-cloak class="mt-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 p-3 text-sm">
-    Momentálne máme zatvorené. V testovacej verzii si objednávku môžete aj tak vyskúšať.
+  <div x-show="config.demo && settings && !isAcceptingNow" x-cloak class="mt-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 p-3 text-sm">
+    <span x-text="afterLastOrderMessage || 'Momentálne máme zatvorené.'"></span>
+    V testovacej verzii si objednávku môžete aj tak vyskúšať.
   </div>
   <div x-show="closedMessage" x-cloak class="mt-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 p-3 text-sm font-semibold">
     <span x-text="closedMessage"></span>

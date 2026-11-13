@@ -76,6 +76,37 @@ def _window(hours: dict, day: date) -> tuple[datetime, datetime] | None:
     return o, c
 
 
+def accepting_window(hours: dict, day: date) -> tuple[datetime, datetime] | None:
+    """Kedy web prijíma objednávky v daný deň: [otvorenie, posledná objednávka] – koniec VRÁTANE celej minúty.
+    Bez vyplnenej poslednej objednávky platí čas zatvorenia."""
+    w = _window(hours, day)
+    if w is None:
+        return None
+    last = (hours.get(DAY_KEYS[day.weekday()]) or {}).get("last") or ""
+    if not last:
+        return w[0], w[1]
+    end = datetime.combine(day, datetime.strptime(last, "%H:%M").time(), tzinfo=TZ)
+    if end <= w[0]:  # posledná objednávka po polnoci
+        end += timedelta(days=1)
+    return w[0], min(end, w[1])
+
+
+def accepting_at(hours: dict, dt_local: datetime) -> bool:
+    """Prijíma web objednávky v tejto chvíli? 22:45:59 pri poslednej 22:45 ešte áno, 22:46 už nie."""
+    minute = dt_local.replace(second=0, microsecond=0)
+    for day in (dt_local.date(), dt_local.date() - timedelta(days=1)):
+        w = accepting_window(hours, day)
+        if w and w[0] <= minute <= w[1]:
+            return True
+    return False
+
+
+def last_order_today(hours: dict, dt_local: datetime) -> str | None:
+    """HH:MM poslednej objednávky dnes (ak je vyplnená), pre správu zákazníkovi."""
+    h = hours.get(DAY_KEYS[dt_local.weekday()]) or {}
+    return h.get("last") or None
+
+
 def is_open_at(hours: dict, dt_local: datetime) -> bool:
     for day in (dt_local.date(), dt_local.date() - timedelta(days=1)):
         w = _window(hours, day)

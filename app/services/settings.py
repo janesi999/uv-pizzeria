@@ -16,7 +16,8 @@ DAYS = [("po", "Pondelok"), ("ut", "Utorok"), ("st", "Streda"), ("stv", "Štvrto
         ("pi", "Piatok"), ("so", "Sobota"), ("ne", "Nedeľa")]
 
 # Placeholder – otváracie hodiny sú zatiaľ otvorená otázka (SPEC 11).
-DEFAULT_HOURS = {d: {"open": "11:00", "close": "22:00", "closed": False} for d, _ in DAYS}
+# "last" = posledná objednávka cez web (prázdne = čas zatvorenia).
+DEFAULT_HOURS = {d: {"open": "11:00", "close": "22:00", "last": "", "closed": False} for d, _ in DAYS}
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,21 @@ def ensure_defaults(db: Session) -> int:
     return added
 
 
+def _minutes(hhmm: str) -> int:
+    h, m = map(int, hhmm.split(":"))
+    return h * 60 + m
+
+
+def _last_in_window(open_: str, close: str, last: str) -> bool:
+    """open < last ≤ close; zatvorenie aj posledná objednávka môžu byť po polnoci."""
+    o, c, x = _minutes(open_), _minutes(close), _minutes(last)
+    if c <= o:
+        c += 1440
+    if x <= o:
+        x += 1440
+    return o < x <= c
+
+
 def parse_form(form: dict[str, str]) -> tuple[dict[str, Any], dict[str, str]]:
     """Z formulára (key -> text) vyrobí hodnoty. Vráti (hodnoty, chyby)."""
     values: dict[str, Any] = {}
@@ -132,9 +148,14 @@ def parse_form(form: dict[str, str]) -> tuple[dict[str, Any], dict[str, str]]:
                 closed = form.get(f"{d.key}.{day}.closed") in ("1", "on")
                 o = (form.get(f"{d.key}.{day}.open") or "").strip()
                 c = (form.get(f"{d.key}.{day}.close") or "").strip()
+                last = (form.get(f"{d.key}.{day}.last") or "").strip()
                 if not closed and not (TIME_RE.match(o) and TIME_RE.match(c)):
                     errors[f"{d.key}.{day}"] = f"{label}: zadaj čas v tvare HH:MM"
-                hours[day] = {"open": o, "close": c, "closed": closed}
+                elif last and not TIME_RE.match(last):
+                    errors[f"{d.key}.{day}"] = f"{label}: posledná objednávka v tvare HH:MM"
+                elif last and not closed and not _last_in_window(o, c, last):
+                    errors[f"{d.key}.{day}"] = f"{label}: posledná objednávka musí byť po otvorení a najneskôr pri zatvorení"
+                hours[day] = {"open": o, "close": c, "last": last, "closed": closed}
             values[d.key] = hours
         else:
             values[d.key] = (form.get(d.key) or "").strip()

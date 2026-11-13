@@ -13,7 +13,7 @@
     {% for d in defs if d.group == group %}
       {% if d.type == 'hours' %}
         <table class="hours">
-          <thead><tr><th>Deň</th><th>Otvára</th><th>Zatvára</th><th>Zatvorené</th></tr></thead>
+          <thead><tr><th>Deň</th><th>Otvára</th><th>Zatvára</th><th>Posledná objednávka (web)</th><th>Zatvorené</th></tr></thead>
           <tbody>
           {% for day, label in days %}
             {% set h = values[d.key].get(day, {}) %}
@@ -21,13 +21,15 @@
               <td>{{ label }}</td>
               <td><input type="time" name="{{ d.key }}.{{ day }}.open" value="{{ h.open }}"></td>
               <td><input type="time" name="{{ d.key }}.{{ day }}.close" value="{{ h.close }}"></td>
+              <td><input type="time" name="{{ d.key }}.{{ day }}.last" value="{{ h.last or '' }}" title="Prázdne = čas zatvorenia"></td>
               <td><input type="checkbox" name="{{ d.key }}.{{ day }}.closed" value="1" {{ 'checked' if h.closed }}></td>
             </tr>
-            {% if errors[d.key ~ '.' ~ day] %}<tr><td colspan="4" class="error">{{ errors[d.key ~ '.' ~ day] }}</td></tr>{% endif %}
+            {% if errors[d.key ~ '.' ~ day] %}<tr><td colspan="5" class="error">{{ errors[d.key ~ '.' ~ day] }}</td></tr>{% endif %}
           {% endfor %}
           </tbody>
         </table>
-        <div class="help">Otváracie hodiny ešte nie sú potvrdené majiteľom – predvolené 11:00–22:00 sú len zástupné.</div>
+        <div class="help">Posledná objednávka: do tohto času vrátane prijíma objednávky web (prázdne = čas zatvorenia). Na pult sa nevzťahuje.
+          Otváracie hodiny ešte nie sú potvrdené majiteľom – predvolené 11:00–22:00 sú len zástupné.</div>
       {% else %}
       <div class="field {{ 'has-error' if errors[d.key] }}">
         {% if d.type == 'bool' %}

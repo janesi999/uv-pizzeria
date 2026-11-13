@@ -34,6 +34,26 @@ export function isOpenAt(hours, dayIdx, minutes) {
   return !!(prev && prev[0] <= minutes + 1440 && minutes + 1440 < prev[1]);
 }
 
+// Kedy web prijíma objednávky: [otvorenie, posledná objednávka] vrátane celej minúty; bez „last“ = zatvorenie.
+export function acceptingWindow(hours, dayIdx) {
+  const w = windowFor(hours, dayIdx);
+  if (!w) return null;
+  const last = (hours[DAY_KEYS[(dayIdx + 7) % 7]] || {}).last || "";
+  if (!last) return w;
+  let end = toMinutes(last);
+  if (end <= w[0]) end += 1440;  // posledná objednávka po polnoci
+  return [w[0], Math.min(end, w[1])];
+}
+
+export function acceptingAt(hours, dayIdx, minutes) {
+  const today = acceptingWindow(hours, dayIdx);
+  if (today && today[0] <= minutes && minutes <= today[1]) return true;
+  const prev = acceptingWindow(hours, dayIdx - 1);
+  return !!(prev && prev[0] <= minutes + 1440 && minutes + 1440 <= prev[1]);
+}
+
+export const lastOrderToday = (hours, dayIdx) => (hours[DAY_KEYS[(dayIdx + 7) % 7]] || {}).last || null;
+
 export function estimate(settings, orderType, zoneMinutes, newPizzas, queuePizzas = 0) {
   const batches = Math.ceil((queuePizzas + Math.max(newPizzas, 1)) / Math.max(settings.kapacita_pece, 1));
   const kitchen = settings.zakladna_priprava_min + batches * settings.cas_pecenia_min + settings.manualne_navysenie_min;
@@ -46,6 +66,7 @@ export const roundUp = (minutes, step = 5) => Math.ceil(minutes / step) * step;
 // Časy na výber pre objednávku na čas: dnes, každých 15 min, od najskoršieho možného do zatvorenia.
 export function timeSlots(hours, now, estimateMinutes, step = 15) {
   const out = [];
+  if (!acceptingAt(hours, now.dayIdx, now.minutes)) return out;  // po poslednej objednávke už ani na čas
   for (let m = roundUp(now.minutes + estimateMinutes, step); m < 1440; m += step) {
     if (isOpenAt(hours, now.dayIdx, m)) out.push(toHHMM(m));
   }
@@ -55,5 +76,7 @@ export function timeSlots(hours, now, estimateMinutes, step = 15) {
 // Text o otváracích hodinách na dnes, napr. „Dnes 11:00 – 22:00“ / „Dnes zatvorené“
 export function todayHours(hours, dayIdx) {
   const w = windowFor(hours, dayIdx);
-  return w ? `Dnes ${toHHMM(w[0])} – ${toHHMM(w[1] % 1440)}` : "Dnes zatvorené";
+  if (!w) return "Dnes zatvorené";
+  const last = lastOrderToday(hours, dayIdx);
+  return `Dnes ${toHHMM(w[0])} – ${toHHMM(w[1] % 1440)}` + (last ? ` · posledná objednávka ${last}` : "");
 }

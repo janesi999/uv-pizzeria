@@ -3,7 +3,7 @@
 // OSTRÝ režim (Etapa 7): menu, stav a objednávky cez cloudové API (CONFIG.apiBase).
 import { CONFIG } from "./config.js";
 import { formatEur, isValidPhone, makeCatalog, normalizePhone, priceItem, priceOrder, removalLabel, CREAM_CODE, DOUGH_CODES, HALF_CODE } from "./pricing.js";
-import { estimate, isOpenAt, pizzeriaNow, timeSlots, todayHours, toHHMM, windowFor } from "./timing.js";
+import { acceptingAt, estimate, isOpenAt, lastOrderToday, pizzeriaNow, timeSlots, todayHours, toHHMM, windowFor } from "./timing.js";
 
 const STORE_KEY = "uv-web-v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } };
@@ -99,13 +99,22 @@ document.addEventListener("alpine:init", () => {
 
     // ---------- otváracie hodiny ----------
     get isOpenNow() { return this.settings ? isOpenAt(this.settings.otvaracie_hodiny, this.now.dayIdx, this.now.minutes) : true; },
+    get isAcceptingNow() { return this.settings ? acceptingAt(this.settings.otvaracie_hodiny, this.now.dayIdx, this.now.minutes) : true; },
+    get openBadge() { return this.isAcceptingNow ? "Otvorené" : this.isOpenNow ? "Objednávky len telefonicky" : "Zatvorené"; },
+    get afterLastOrderMessage() {
+      if (!this.settings || this.isAcceptingNow || !this.isOpenNow) return "";
+      const last = lastOrderToday(this.settings.otvaracie_hodiny, this.now.dayIdx);
+      return `Dnes už objednávky cez web neprijímame (posledná objednávka o ${last}). Zavolajte nám: ${this.settings.telefon}`;
+    },
     get todayHoursText() { return this.settings ? todayHours(this.settings.otvaracie_hodiny, this.now.dayIdx) : ""; },
     get hoursTable() {
       if (!this.settings) return [];
       const names = ["Pondelok", "Utorok", "Streda", "Štvrtok", "Piatok", "Sobota", "Nedeľa"];
       return names.map((n, i) => {
         const w = windowFor(this.settings.otvaracie_hodiny, i);
-        return { day: n, text: w ? `${toHHMM(w[0])} – ${toHHMM(w[1] % 1440)}` : "zatvorené", today: i === this.now.dayIdx };
+        const last = lastOrderToday(this.settings.otvaracie_hodiny, i);
+        return { day: n, text: w ? `${toHHMM(w[0])} – ${toHHMM(w[1] % 1440)}` + (last ? ` (posl. obj. ${last})` : "") : "zatvorené",
+                 today: i === this.now.dayIdx };
       });
     },
 
