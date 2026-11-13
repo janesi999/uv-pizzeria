@@ -64,6 +64,23 @@ odhad = základná príprava + ceil((pizze v kuchyni + pizze objednávky) / kapa
 - Ak kuchyňa objednávku na čas neschváli do 10 min (nastaviteľné), pult ukáže upozornenie so zvukom.
 - Pult pri zadávaní ukáže odhad a upozorní na čas, ktorý sa nedá stihnúť alebo je mimo otváracích hodín.
 
+## Verejný web – testovacia verzia (Etapa 6)
+
+Priečinok `web/` je statická stránka (HTML + Tailwind + Alpine.js) – menu, úprava pizze, košík,
+výpočet ceny a odhad času. V **demo režime** sa objednávka neodošle, len sa zobrazí
+(žltý pruh „TESTOVACIA VERZIA“). Prepínač je v `web/js/config.js`.
+
+```bash
+python -m app.export_web               # aktualizuje web/menu.json z databázy (po zmenách v admine)
+python -m http.server -d web 8080      # náhľad na http://localhost:8080
+```
+
+- Pravidlá cien a času sú v JS kópiou z Pythonu (`web/js/pricing.js`, `timing.js`).
+  `tests/test_web.py` ich cez Node porovnáva s Pythonom – pri zmene pravidiel uprav obe miesta.
+- Nasadenie: repozitár na GitHube → Settings → Pages → Source: **GitHub Actions**. Workflow
+  `.github/workflows/pages.yml` nasadí `web/` pri každom pushnutí zmeny na `main`.
+  `menu.json` je verejný – obsahuje len menu, zóny, telefón a otváracie hodiny.
+
 ## Prihlásenie a roly
 
 | Rola | Vidí |

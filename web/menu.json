@@ -1,0 +1,1002 @@
+{
+ "pizzas": [
+  {
+   "id": 1,
+   "number": 1,
+   "name": "Margherita",
+   "ingredients": "paradajkový základ, syr",
+   "weight_g": 360,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 2,
+   "number": 2,
+   "name": "Calabrese",
+   "ingredients": "paradajkový základ, syr, jalapeño, cesnak",
+   "weight_g": 385,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 3,
+   "number": 3,
+   "name": "Prosciutto",
+   "ingredients": "paradajkový základ, syr, šunka, kukurica",
+   "weight_g": 470,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 4,
+   "number": 4,
+   "name": "Funghi",
+   "ingredients": "paradajkový základ, syr, šampiňóny",
+   "weight_g": 410,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 5,
+   "number": 5,
+   "name": "Prosciutto e Funghi",
+   "ingredients": "paradajkový základ, syr, šunka, šampiňóny",
+   "weight_g": 430,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 6,
+   "number": 6,
+   "name": "Salame",
+   "ingredients": "paradajkový základ, syr, saláma",
+   "weight_g": 410,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 7,
+   "number": 7,
+   "name": "Exotica",
+   "ingredients": "paradajkový základ, syr, šunka, ananás",
+   "weight_g": 460,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 8,
+   "number": 8,
+   "name": "Tuniak",
+   "ingredients": "paradajkový základ, syr, tuniak, cibuľa, olivy",
+   "weight_g": 470,
+   "allergens": [
+    1,
+    4,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 9,
+   "number": 9,
+   "name": "Bruscetta",
+   "ingredients": "paradajkový základ, syr, šunka, kukurica, šampiňóny",
+   "weight_g": 510,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": true,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 10,
+   "number": 10,
+   "name": "Sedliacka",
+   "ingredients": "paradajkový základ, syr, klobása, saláma, cibuľa",
+   "weight_g": 500,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 11,
+   "number": 11,
+   "name": "Gorgonzola",
+   "ingredients": "paradajkový základ, syr, Gorgonzola",
+   "weight_g": 420,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 12,
+   "number": 12,
+   "name": "Speck",
+   "ingredients": "paradajkový základ, syr, slanina, olivy",
+   "weight_g": 450,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 13,
+   "number": 13,
+   "name": "Broccoli",
+   "ingredients": "paradajkový základ, syr, brokolica, cherry paradajky",
+   "weight_g": 450,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 14,
+   "number": 14,
+   "name": "Lucifero",
+   "ingredients": "paradajkový základ, syr, pikantná saláma, jalapeño, cesnak, drvené chilli papričky",
+   "weight_g": 440,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 15,
+   "number": 15,
+   "name": "Šupa",
+   "ingredients": "paradajkový základ, syr, pikantná saláma, klobása, slanina, cibuľa, olivy",
+   "weight_g": 580,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 16,
+   "number": 16,
+   "name": "Quattro Formaggi",
+   "ingredients": "paradajkový základ, syr, niva, encián, údený syr",
+   "weight_g": 510,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 17,
+   "number": 17,
+   "name": "Quattro Stagioni",
+   "ingredients": "paradajkový základ, syr, šunka, artičoky, šampiňóny, jalapeño, olivy",
+   "weight_g": 550,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 18,
+   "number": 18,
+   "name": "Šéfinko",
+   "ingredients": "paradajkový základ, syr, saláma, cherry paradajky, rukola, cibuľa, cesnak",
+   "weight_g": 490,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 19,
+   "number": 19,
+   "name": "Mexicana",
+   "ingredients": "paradajkový základ, syr, kuracie prsia, fazuľa, chilli omáčka, mexická zmes",
+   "weight_g": 480,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 20,
+   "number": 20,
+   "name": "Nestea pizza",
+   "ingredients": "paradajkový základ, syr, bryndza, slanina, klobása",
+   "weight_g": 525,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 21,
+   "number": 21,
+   "name": "UV Pizza",
+   "ingredients": "paradajkový základ, syr, 3 prílohy podľa vlastného výberu",
+   "weight_g": null,
+   "allergens": [],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 3,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 22,
+   "number": 22,
+   "name": "Furmanka",
+   "ingredients": "smotanový základ, syr, kyslá kapusta, klobása, slanina",
+   "weight_g": 490,
+   "allergens": [
+    1,
+    7,
+    10,
+    12
+   ],
+   "price_cents": 800,
+   "base": "smotanovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 23,
+   "number": 23,
+   "name": "Di Pollo",
+   "ingredients": "paradajkový základ, syr, cherry paradajky, cibuľa, kuracie prsia",
+   "weight_g": 460,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 24,
+   "number": 24,
+   "name": "Salame con Uovo",
+   "ingredients": "paradajkový základ, syr, saláma, vajce, cibuľa, oregano",
+   "weight_g": 450,
+   "allergens": [
+    1,
+    3,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 25,
+   "number": 25,
+   "name": "Verdure con Uovo",
+   "ingredients": "paradajkový základ, syr, paprika, cherry paradajky, vajce",
+   "weight_g": 450,
+   "allergens": [
+    1,
+    3,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 26,
+   "number": 26,
+   "name": "Spinaci pizza",
+   "ingredients": "smotanový základ, syr, špenát, vajce, slanina",
+   "weight_g": 440,
+   "allergens": [
+    1,
+    3,
+    7
+   ],
+   "price_cents": 800,
+   "base": "smotanovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 27,
+   "number": 27,
+   "name": "Napolitána",
+   "ingredients": "paradajkový základ, čerstvá mozzarella, Grana Padano, bazalka, olivový olej",
+   "weight_g": 380,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 800,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 28,
+   "number": 28,
+   "name": "Plody mora",
+   "ingredients": "paradajkový základ, syr, plody mora, čierne olivy",
+   "weight_g": 440,
+   "allergens": [
+    1,
+    2,
+    4,
+    7,
+    14
+   ],
+   "price_cents": 950,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 29,
+   "number": 29,
+   "name": "Kreveta",
+   "ingredients": "paradajkový základ, syr, krevety, krabie tyčinky",
+   "weight_g": 440,
+   "allergens": [
+    1,
+    2,
+    4,
+    7,
+    14
+   ],
+   "price_cents": 950,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 30,
+   "number": 30,
+   "name": "Deliziosa pizza",
+   "ingredients": "paradajkový základ, syr, niva, údený syr, encián, slanina, kukurica, bazalka",
+   "weight_g": 590,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 950,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  },
+  {
+   "id": 31,
+   "number": 31,
+   "name": "Sicília pizza",
+   "ingredients": "paradajkový základ, syr, prosciutto, sušené paradajky, Grana Padano, rukola",
+   "weight_g": 460,
+   "allergens": [
+    1,
+    7
+   ],
+   "price_cents": 950,
+   "base": "paradajkovy",
+   "included_extras": 0,
+   "can_fold": false,
+   "available": true,
+   "image": null
+  }
+ ],
+ "extras": [
+  {
+   "id": 43,
+   "name": "Chilli omáčka",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "dressing",
+   "available": true
+  },
+  {
+   "id": 40,
+   "name": "Dresing bazalkový",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "dressing",
+   "available": true
+  },
+  {
+   "id": 41,
+   "name": "Dresing cesnakový",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "dressing",
+   "available": true
+  },
+  {
+   "id": 42,
+   "name": "Kečup",
+   "amount": "40g",
+   "price_cents": 70,
+   "category": "dressing",
+   "available": true
+  },
+  {
+   "id": 35,
+   "name": "Dary mora",
+   "amount": "40g",
+   "price_cents": 280,
+   "category": "premium",
+   "available": true
+  },
+  {
+   "id": 36,
+   "name": "Gorgonzola",
+   "amount": "40g",
+   "price_cents": 280,
+   "category": "premium",
+   "available": true
+  },
+  {
+   "id": 37,
+   "name": "Grana Padano",
+   "amount": "20g",
+   "price_cents": 280,
+   "category": "premium",
+   "available": true
+  },
+  {
+   "id": 38,
+   "name": "Krevety",
+   "amount": "40g",
+   "price_cents": 280,
+   "category": "premium",
+   "available": true
+  },
+  {
+   "id": 39,
+   "name": "Prosciutto",
+   "amount": "40g",
+   "price_cents": 280,
+   "category": "premium",
+   "available": true
+  },
+  {
+   "id": 1,
+   "name": "Ananás",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 2,
+   "name": "Artičoky",
+   "amount": "40g",
+   "price_cents": 160,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 3,
+   "name": "Baranie rohy",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 4,
+   "name": "Bezlaktózová mozzarella",
+   "amount": "125g",
+   "price_cents": 250,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 5,
+   "name": "Brokolica",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 6,
+   "name": "Bryndza",
+   "amount": "40g",
+   "price_cents": 130,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 7,
+   "name": "Capari",
+   "amount": "30g",
+   "price_cents": 180,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 9,
+   "name": "Cherry paradajky",
+   "amount": "30g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 8,
+   "name": "Cibuľa",
+   "amount": "20g",
+   "price_cents": 70,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 11,
+   "name": "Drvené chilli papričky",
+   "amount": "2g",
+   "price_cents": 70,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 12,
+   "name": "Encián",
+   "amount": "40g",
+   "price_cents": 180,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 13,
+   "name": "Fazuľa",
+   "amount": "20g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 14,
+   "name": "Jalapeño",
+   "amount": "30g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 15,
+   "name": "Klobása",
+   "amount": "40g",
+   "price_cents": 130,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 16,
+   "name": "Krabie tyčinky",
+   "amount": "40g",
+   "price_cents": 160,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 17,
+   "name": "Kukurica",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 18,
+   "name": "Kuracie prsia",
+   "amount": "40g",
+   "price_cents": 230,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 19,
+   "name": "Mozzarella",
+   "amount": "100g",
+   "price_cents": 180,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 20,
+   "name": "Niva",
+   "amount": "40g",
+   "price_cents": 180,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 21,
+   "name": "Oravská slanina",
+   "amount": "40g",
+   "price_cents": 130,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 22,
+   "name": "Paprika",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 23,
+   "name": "Pikantná saláma",
+   "amount": "40g",
+   "price_cents": 130,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 24,
+   "name": "Rukola",
+   "amount": "20g",
+   "price_cents": 130,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 25,
+   "name": "Saláma",
+   "amount": "40g",
+   "price_cents": 130,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 26,
+   "name": "Sušené paradajky",
+   "amount": "40g",
+   "price_cents": 180,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 27,
+   "name": "Syr",
+   "amount": "60g",
+   "price_cents": 180,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 31,
+   "name": "Tuniak",
+   "amount": "40g",
+   "price_cents": 130,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 32,
+   "name": "Vajce",
+   "amount": "1ks",
+   "price_cents": 90,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 34,
+   "name": "Zelené olivy",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 33,
+   "name": "Údený syr",
+   "amount": "40g",
+   "price_cents": 180,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 10,
+   "name": "Čierne olivy",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 28,
+   "name": "Šampiňóny",
+   "amount": "30g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 29,
+   "name": "Špenát",
+   "amount": "40g",
+   "price_cents": 120,
+   "category": "standard",
+   "available": true
+  },
+  {
+   "id": 30,
+   "name": "Šunka",
+   "amount": "40g",
+   "price_cents": 130,
+   "category": "standard",
+   "available": true
+  }
+ ],
+ "surcharges": [
+  {
+   "id": 1,
+   "code": "pol_na_pol",
+   "name": "Pizza skombinovaná z 2 druhov",
+   "price_cents": 50,
+   "available": true
+  },
+  {
+   "id": 2,
+   "code": "spalda",
+   "name": "Cesto z celozrnnej špaldovej múky",
+   "price_cents": 250,
+   "available": true
+  },
+  {
+   "id": 3,
+   "code": "bezlepkove",
+   "name": "Cesto z bezlepkovej múky",
+   "price_cents": 250,
+   "available": true
+  },
+  {
+   "id": 4,
+   "code": "plnene_kraje",
+   "name": "Plnené kraje syrom",
+   "price_cents": 250,
+   "available": true
+  },
+  {
+   "id": 5,
+   "code": "smotanovy_zaklad",
+   "name": "Smotanový základ",
+   "price_cents": 70,
+   "available": true
+  }
+ ],
+ "delivery_zones": [
+  {
+   "id": 1,
+   "name": "Banska Bela pri Kostole",
+   "fee_cents": 150,
+   "min_order_cents": 450,
+   "delivery_minutes": 15,
+   "active": true
+  },
+  {
+   "id": 2,
+   "name": "Banska Stiavnica",
+   "fee_cents": 0,
+   "min_order_cents": 450,
+   "delivery_minutes": 15,
+   "active": true
+  }
+ ],
+ "allergens": {
+  "1": "Obilniny obsahujúce lepok",
+  "2": "Kôrovce",
+  "3": "Vajcia",
+  "4": "Ryby",
+  "5": "Arašidy",
+  "6": "Sója",
+  "7": "Mlieko",
+  "8": "Orechy",
+  "9": "Zeler",
+  "10": "Horčica",
+  "11": "Sezam",
+  "12": "Oxid siričitý a siričitany",
+  "13": "Vlčí bôb",
+  "14": "Mäkkýše"
+ },
+ "settings": {
+  "telefon": "+421 904 877 087",
+  "otvaracie_hodiny": {
+   "po": {
+    "open": "10:00",
+    "close": "22:45",
+    "closed": false
+   },
+   "ut": {
+    "open": "10:00",
+    "close": "22:45",
+    "closed": false
+   },
+   "st": {
+    "open": "10:00",
+    "close": "22:45",
+    "closed": false
+   },
+   "stv": {
+    "open": "10:00",
+    "close": "22:45",
+    "closed": false
+   },
+   "pi": {
+    "open": "10:00",
+    "close": "22:45",
+    "closed": false
+   },
+   "so": {
+    "open": "10:00",
+    "close": "22:45",
+    "closed": false
+   },
+   "ne": {
+    "open": "11:00",
+    "close": "22:45",
+    "closed": false
+   }
+  },
+  "zakladna_priprava_min": 10,
+  "kapacita_pece": 6,
+  "cas_pecenia_min": 8,
+  "manualne_navysenie_min": 0
+ },
+ "generated_at": "2026-11-13T18:31+01:00"
+}

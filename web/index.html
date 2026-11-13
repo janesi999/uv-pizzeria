@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>UV Pizzeria · Banská Štiavnica · Objednávka</title>
+  <meta name="description" content="Objednajte si pizzu z UV Pizzerie v Banskej Štiavnici – rozvoz alebo osobný odber.">
+  <meta name="robots" content="noindex">  <!-- testovacia verzia nemá byť vo vyhľadávačoch -->
+  <meta name="theme-color" content="#b3261e">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { brand: { DEFAULT: "#b3261e", dark: "#8c1d17", soft: "#fbe9e7" }, crust: "#e9b052" },
+      fontFamily: { sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] },
+    } } };
+  </script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .demo-stripe { background: repeating-linear-gradient(-45deg, #facc15 0 14px, #1f1b18 14px 28px); }
+    body { -webkit-tap-highlight-color: transparent; }
+  </style>
+  <script type="module" src="js/app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+</head>
+<body class="bg-stone-50 text-stone-900 antialiased" x-data="shop">
+
+<!-- ======= pruh testovacej verzie ======= -->
+<div x-show="config.demo" class="sticky top-0 z-40">
+  <div class="demo-stripe h-1.5"></div>
+  <div class="bg-yellow-300 text-stone-900 text-center text-sm font-bold px-3 py-1.5 tracking-wide">
+    TESTOVACIA VERZIA – objednávky sa neodosielajú
+  </div>
+</div>
+
+<!-- ======= hlavička ======= -->
+<header class="bg-brand text-white">
+  <div class="max-w-3xl mx-auto px-4 pt-6 pb-5">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-extrabold tracking-tight">UV Pizzeria</h1>
+        <p class="text-white/80">Banská Štiavnica · rozvoz a osobný odber</p>
+      </div>
+      <a :href="phoneHref" class="shrink-0 rounded-full bg-white/15 hover:bg-white/25 px-4 py-2 font-semibold text-sm"
+         x-text="settings ? '☎ ' + settings.telefon : '☎'"></a>
+    </div>
+    <p class="mt-3 text-sm" x-show="settings" x-cloak>
+      <span class="inline-block rounded-full px-2.5 py-0.5 font-semibold"
+            :class="isOpenNow ? 'bg-green-100 text-green-900' : 'bg-white/20'"
+            x-text="isOpenNow ? 'Otvorené' : 'Zatvorené'"></span>
+      <span class="ml-1 text-white/90" x-text="todayHoursText"></span>
+    </p>
+  </div>
+</header>
+
+<main class="max-w-3xl mx-auto px-4 pb-36">
+  <!-- zatvorené -->
+  <div x-show="settings && !isOpenNow" x-cloak class="mt-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 p-3 text-sm">
+    Momentálne máme zatvorené. <span x-show="config.demo">V testovacej verzii si objednávku môžete aj tak vyskúšať.</span>
+    <span x-show="!config.demo">Objednávky prijímame počas otváracích hodín.</span>
+  </div>
+
+  <!-- hľadanie -->
+  <div class="sticky z-30 bg-stone-50 pt-4 pb-3" :class="config.demo ? 'top-[34px]' : 'top-0'">
+    <input type="search" x-model="search" placeholder="Hľadať pizzu – názov, číslo alebo surovinu"
+           class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-brand">
+  </div>
+
+  <p x-show="loading" class="py-10 text-center text-stone-500">Načítavam menu…</p>
+  <p x-show="loadError" x-cloak class="py-10 text-center text-brand font-semibold" x-text="loadError"></p>
+
+  <!-- ======= menu ======= -->
+  <ul class="grid gap-3 sm:grid-cols-2" x-show="menu" x-cloak>
+    <template x-for="p in pizzas" :key="p.id">
+      <li>
+        <button type="button" @click="openEditor(p)" :disabled="!p.available"
+                class="w-full h-full text-left rounded-2xl bg-white border border-stone-200 p-4 flex flex-col gap-2 shadow-sm transition
+                       enabled:hover:border-brand enabled:active:scale-[.99] disabled:opacity-50 disabled:grayscale">
+          <div class="flex items-baseline gap-2">
+            <span class="text-brand font-bold tabular-nums" x-text="p.number + '.'"></span>
+            <span class="font-bold text-lg leading-tight" x-text="p.name"></span>
+            <span class="ml-auto font-bold tabular-nums whitespace-nowrap" x-text="eur(p.price_cents)"></span>
+          </div>
+          <p class="text-sm text-stone-600" x-text="p.ingredients"></p>
+          <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+            <span x-show="p.weight_g" x-text="p.weight_g + ' g'"></span>
+            <span x-show="p.allergens && p.allergens.length" :title="allergenTitle(p.allergens)"
+                  x-text="'Alergény: ' + (p.allergens || []).join(', ')"></span>
+            <span x-show="p.included_extras" class="rounded-full bg-crust/20 text-stone-800 px-2 py-0.5 font-semibold"
+                  x-text="p.included_extras + ' prílohy v cene'"></span>
+            <span x-show="!p.available" class="rounded-full bg-stone-200 px-2 py-0.5 font-semibold">Vypredané</span>
+            <span x-show="p.available" class="ml-auto rounded-full bg-brand text-white px-3 py-1 text-sm font-semibold">Pridať</span>
+          </div>
+        </button>
+      </li>
+    </template>
+  </ul>
+  <p x-show="menu && !pizzas.length" x-cloak class="py-8 text-center text-stone-500">Nič sme nenašli.</p>
+
+  <!-- ======= info ======= -->
+  <section class="mt-10 grid gap-6 sm:grid-cols-2 text-sm" x-show="menu" x-cloak>
+    <div>
+      <h2 class="font-bold text-base mb-2">Otváracie hodiny</h2>
+      <table class="w-full">
+        <template x-for="h in hoursTable" :key="h.day">
+          <tr :class="h.today && 'font-bold'"><td class="py-0.5" x-text="h.day"></td><td class="text-right tabular-nums" x-text="h.text"></td></tr>
+        </template>
+      </table>
+    </div>
+    <div>
+      <h2 class="font-bold text-base mb-2">Alergény</h2>
+      <ul class="grid gap-0.5">
+        <template x-for="(name, num) in menu?.allergens || {}" :key="num">
+          <li><span class="font-semibold tabular-nums" x-text="num"></span> – <span x-text="name"></span></li>
+        </template>
+      </ul>
+    </div>
+    <div id="gdpr" class="sm:col-span-2 rounded-xl bg-white border border-stone-200 p-4">
+      <h2 class="font-bold text-base mb-2">Ochrana osobných údajov</h2>
+      <p class="text-stone-700">Meno, telefón a adresu použijeme len na vybavenie a doručenie vašej objednávky
+        (a na SMS o jej stave). Neposielame ich tretím stranám okrem SMS brány a nepoužívame ich na reklamu.
+        Na požiadanie (telefonicky) vaše údaje vymažeme.</p>
+      <p class="mt-2 text-stone-500" x-show="config.demo">V testovacej verzii sa údaje nikam neodosielajú – zostávajú len vo vašom prehliadači.</p>
+    </div>
+  </section>
+</main>
+
+<!-- ======= spodná lišta košíka ======= -->
+<div x-show="cart.length && !cartOpen && !editor.open && !result" x-cloak x-transition.opacity
+     class="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+  <button type="button" @click="cartOpen = true"
+          class="max-w-3xl mx-auto w-full flex items-center justify-between rounded-2xl bg-brand text-white px-5 py-4 font-bold shadow-xl active:scale-[.99]">
+    <span x-text="'Košík (' + cartCount + ')'"></span>
+    <span x-text="priced && !priced.error ? eur(priced.subtotal_cents) : ''"></span>
+  </button>
+</div>
+
+<!-- toast -->
+<div x-show="toast" x-cloak x-transition.opacity class="fixed inset-x-0 bottom-24 z-50 flex justify-center pointer-events-none">
+  <div class="rounded-full bg-stone-900 text-white px-4 py-2 text-sm shadow-lg" x-text="toast"></div>
+</div>
+
+<!-- ======= úprava pizze ======= -->
+<div x-show="editor.open" x-cloak class="fixed inset-0 z-50 flex items-end sm:items-center justify-center" @keydown.escape.window="closeEditor()">
+  <div class="absolute inset-0 bg-black/50" @click="closeEditor()" x-transition.opacity></div>
+  <section x-show="editor.open" x-transition:enter="transition duration-200" x-transition:enter-start="translate-y-full sm:translate-y-0 sm:opacity-0"
+           class="relative w-full sm:max-w-lg max-h-[92vh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl" role="dialog" aria-modal="true">
+    <template x-if="editor.item && edPizza">
+      <div class="flex flex-col min-h-0">
+        <header class="p-5 pb-3 border-b border-stone-100">
+          <div class="flex items-start gap-3">
+            <h2 class="text-xl font-extrabold leading-tight flex-1">
+              <span class="text-brand" x-text="edPizza.number + '.'"></span> <span x-text="edPizza.name"></span>
+            </h2>
+            <button type="button" @click="closeEditor()" class="-mr-2 -mt-1 h-10 w-10 rounded-full hover:bg-stone-100 text-2xl leading-none" aria-label="Zavrieť">×</button>
+          </div>
+          <p class="text-sm text-stone-600 mt-1" x-text="edPizza.ingredients"></p>
+        </header>
+
+        <div class="overflow-y-auto p-5 grid gap-5 text-sm">
+          <p x-show="edPizza.included_extras" class="rounded-xl bg-crust/15 p-3">
+            V cene sú <strong x-text="edPizza.included_extras"></strong> prílohy podľa vášho výberu (prémiové prílohy a dresingy sa doplácajú).
+          </p>
+
+          <!-- pol na pol -->
+          <div x-show="surcharge('pol_na_pol')">
+            <label class="font-bold block mb-1.5" for="half">Pol na pol <span class="font-normal text-stone-500" x-text="'+' + eur(surcharge('pol_na_pol')?.price_cents)"></span></label>
+            <select id="half" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 bg-white" @change="setHalf($event.target.value)">
+              <option value="" :selected="!editor.item.half_pizza_id">Celá pizza</option>
+              <template x-for="p in halfChoices" :key="p.id">
+                <option :value="p.id" :selected="editor.item.half_pizza_id === p.id" x-text="'½ ' + p.number + '. ' + p.name + ' (' + eur(p.price_cents) + ')'"></option>
+              </template>
+            </select>
+            <p class="text-xs text-stone-500 mt-1">Platí sa cena drahšej z dvoch pízz.</p>
+          </div>
+
+          <!-- cesto -->
+          <div x-show="surcharge('spalda') || surcharge('bezlepkove')">
+            <p class="font-bold mb-1.5">Cesto</p>
+            <div class="grid grid-cols-3 gap-2">
+              <template x-for="opt in [['', 'Klasické'], ['spalda', 'Špaldové'], ['bezlepkove', 'Bezlepkové']]" :key="opt[0]">
+                <button type="button" x-show="!opt[0] || surcharge(opt[0])" @click="setDough(opt[0])"
+                        class="rounded-xl border px-2 py-2.5 text-center"
+                        :class="dough === opt[0] ? 'border-brand bg-brand-soft font-semibold' : 'border-stone-300'">
+                  <span x-text="opt[1]"></span>
+                  <span class="block text-xs text-stone-500" x-text="opt[0] ? '+' + eur(surcharge(opt[0])?.price_cents) : ''"></span>
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <!-- ďalšie úpravy -->
+          <div class="grid gap-2">
+            <label x-show="surcharge('plnene_kraje')" class="flex items-center gap-3 rounded-xl border border-stone-300 px-3 py-2.5">
+              <input type="checkbox" class="h-5 w-5 accent-brand" :checked="hasCode('plnene_kraje')" @change="toggleCode('plnene_kraje')">
+              <span class="flex-1">Plnené kraje syrom</span><span class="text-stone-500" x-text="'+' + eur(surcharge('plnene_kraje')?.price_cents)"></span>
+            </label>
+            <label x-show="surcharge('smotanovy_zaklad') && canCream" class="flex items-center gap-3 rounded-xl border border-stone-300 px-3 py-2.5">
+              <input type="checkbox" class="h-5 w-5 accent-brand" :checked="hasCode('smotanovy_zaklad')" @change="toggleCode('smotanovy_zaklad')">
+              <span class="flex-1">Smotanový základ namiesto paradajkového</span><span class="text-stone-500" x-text="'+' + eur(surcharge('smotanovy_zaklad')?.price_cents)"></span>
+            </label>
+            <label x-show="canFold" class="flex items-center gap-3 rounded-xl border border-stone-300 px-3 py-2.5">
+              <input type="checkbox" class="h-5 w-5 accent-brand" x-model="editor.item.folded">
+              <span class="flex-1">Prekladaná</span><span class="text-stone-500">bez príplatku</span>
+            </label>
+          </div>
+
+          <!-- prílohy -->
+          <template x-for="g in extraGroups" :key="g.cat">
+            <div>
+              <p class="font-bold mb-1.5" x-text="g.label"></p>
+              <div class="flex flex-wrap gap-2">
+                <template x-for="e in g.items" :key="e.id">
+                  <button type="button" @click="e.available && toggleExtra(e.id)" :disabled="!e.available"
+                          class="rounded-full border px-3 py-1.5 disabled:opacity-40 disabled:line-through"
+                          :class="hasExtra(e.id) ? 'border-brand bg-brand text-white' : 'border-stone-300 bg-white'">
+                    <span x-text="e.name"></span>
+                    <span class="opacity-75" x-text="includedInfo(e.id) ? 'v cene' : '+' + eur(e.price_cents)"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </template>
+
+          <div>
+            <label for="inote" class="font-bold block mb-1.5">Poznámka k pizzi</label>
+            <input id="inote" x-model="editor.item.note" maxlength="300" placeholder="napr. bez cibule, dobre prepečená"
+                   class="w-full rounded-xl border border-stone-300 px-3 py-2.5">
+          </div>
+        </div>
+
+        <footer class="p-4 border-t border-stone-100 grid gap-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <p x-show="!draft.ok" class="text-brand text-sm font-semibold" x-text="draft.error"></p>
+          <div class="flex items-center gap-3">
+            <div class="flex items-center rounded-xl border border-stone-300">
+              <button type="button" class="h-12 w-12 text-xl" @click="editor.item.qty = Math.max(1, editor.item.qty - 1)" aria-label="Menej">−</button>
+              <span class="w-8 text-center font-bold tabular-nums" x-text="editor.item.qty"></span>
+              <button type="button" class="h-12 w-12 text-xl" @click="editor.item.qty = Math.min(50, editor.item.qty + 1)" aria-label="Viac">+</button>
+            </div>
+            <button type="button" @click="saveEditor()" :disabled="!draft.ok"
+                    class="flex-1 h-12 rounded-xl bg-brand text-white font-bold disabled:opacity-40">
+              <span x-text="editor.item.key ? 'Uložiť' : 'Pridať do košíka'"></span>
+              <span x-show="draft.ok" x-text="' · ' + eur(draft.line_total_cents)"></span>
+            </button>
+          </div>
+        </footer>
+      </div>
+    </template>
+  </section>
+</div>
+
+<!-- ======= košík a objednávka ======= -->
+<div x-show="cartOpen" x-cloak class="fixed inset-0 z-50 flex items-end sm:items-center justify-center" @keydown.escape.window="cartOpen = false">
+  <div class="absolute inset-0 bg-black/50" @click="cartOpen = false"></div>
+  <section x-show="cartOpen" x-transition:enter="transition duration-200" x-transition:enter-start="translate-y-full sm:translate-y-0 sm:opacity-0"
+           class="relative w-full sm:max-w-lg max-h-[94vh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl" role="dialog" aria-modal="true">
+    <header class="p-5 pb-3 flex items-center border-b border-stone-100">
+      <h2 class="text-xl font-extrabold flex-1">Vaša objednávka</h2>
+      <button type="button" @click="cartOpen = false" class="-mr-2 h-10 w-10 rounded-full hover:bg-stone-100 text-2xl leading-none" aria-label="Zavrieť">×</button>
+    </header>
+
+    <form class="overflow-y-auto p-5 grid gap-5 text-sm" @submit.prevent="submit()" novalidate x-show="cat">
+      <!-- položky -->
+      <ul class="grid gap-3">
+        <template x-for="it in cart" :key="it.key">
+          <li class="flex gap-3" x-data="{ l: null }" x-effect="l = line(it)">
+            <div class="flex-1 min-w-0">
+              <button type="button" class="font-semibold text-left hover:underline" @click="cartOpen = false; openEditor(cat.pizzas.get(it.pizza_id), it)" x-text="l?.title"></button>
+              <p class="text-stone-500 text-xs" x-text="(l?.mods || []).filter(m => m.code !== 'pol_na_pol').map(m => m.name + (m.included ? ' (v cene)' : '')).concat(it.folded ? ['prekladaná'] : []).join(', ')"></p>
+              <p x-show="it.note" class="text-stone-500 text-xs italic" x-text="'„' + it.note + '“'"></p>
+              <p x-show="l?.error" class="text-brand text-xs font-semibold" x-text="l?.error"></p>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span class="font-semibold tabular-nums" x-text="l?.line_total_cents != null ? eur(l.line_total_cents) : ''"></span>
+              <div class="flex items-center rounded-lg border border-stone-300">
+                <button type="button" class="h-9 w-9" @click="changeQty(it, -1)" :aria-label="it.qty === 1 ? 'Odstrániť' : 'Menej'" x-text="it.qty === 1 ? '🗑' : '−'"></button>
+                <span class="w-6 text-center tabular-nums" x-text="it.qty"></span>
+                <button type="button" class="h-9 w-9" @click="changeQty(it, 1)" aria-label="Viac">+</button>
+              </div>
+            </div>
+          </li>
+        </template>
+      </ul>
+      <p x-show="!cart.length" class="text-stone-500">Košík je prázdny.</p>
+      <p x-show="err('cart')" data-error class="text-brand font-semibold" x-text="err('cart')"></p>
+
+      <!-- typ -->
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" @click="form.type = 'rozvoz'" :disabled="!zones.length"
+                class="rounded-xl border px-3 py-3 font-semibold disabled:opacity-40"
+                :class="form.type === 'rozvoz' ? 'border-brand bg-brand-soft' : 'border-stone-300'">🛵 Rozvoz</button>
+        <button type="button" @click="form.type = 'osobny_odber'"
+                class="rounded-xl border px-3 py-3 font-semibold"
+                :class="form.type === 'osobny_odber' ? 'border-brand bg-brand-soft' : 'border-stone-300'">🏠 Osobný odber</button>
+      </div>
+      <div x-show="form.type === 'rozvoz'">
+        <label for="zone" class="font-bold block mb-1.5">Kam doručiť</label>
+        <select id="zone" x-model="form.zone_id" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 bg-white">
+          <option value="">— vyberte obec / časť —</option>
+          <template x-for="z in zones" :key="z.id">
+            <option :value="z.id" :selected="Number(form.zone_id) === z.id"
+                    x-text="z.name + ' · doprava ' + eur(z.fee_cents) + (z.min_order_cents ? ' · min. ' + eur(z.min_order_cents) : '')"></option>
+          </template>
+        </select>
+        <p x-show="err('zone')" data-error class="text-brand mt-1" x-text="err('zone')"></p>
+      </div>
+
+      <!-- čas -->
+      <div>
+        <p class="font-bold mb-1.5">Kedy</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" @click="form.timeMode = 'asap'" class="rounded-xl border px-3 py-2.5 text-left"
+                  :class="form.timeMode === 'asap' ? 'border-brand bg-brand-soft' : 'border-stone-300'">
+            <span class="font-semibold block">Čo najskôr</span>
+            <span class="text-xs text-stone-600" x-text="est ? '~' + est.minutes + ' min (okolo ' + asapAt + ')' : ''"></span>
+          </button>
+          <button type="button" @click="form.timeMode = 'time'" :disabled="!slots.length" class="rounded-xl border px-3 py-2.5 text-left disabled:opacity-40"
+                  :class="form.timeMode === 'time' ? 'border-brand bg-brand-soft' : 'border-stone-300'">
+            <span class="font-semibold block">Na konkrétny čas</span>
+            <span class="text-xs text-stone-600" x-text="slots.length ? 'dnes od ' + slots[0] : 'dnes už nie je voľný čas'"></span>
+          </button>
+        </div>
+        <select x-show="form.timeMode === 'time'" x-model="form.time" class="mt-2 w-full rounded-xl border border-stone-300 px-3 py-2.5 bg-white">
+          <option value="">— vyberte čas —</option>
+          <template x-for="t in slots" :key="t"><option :value="t" x-text="t"></option></template>
+        </select>
+        <p x-show="form.timeMode === 'time'" class="text-xs text-stone-500 mt-1">Objednávku na čas potvrdí kuchyňa – dostanete SMS.</p>
+        <p x-show="err('time')" data-error class="text-brand mt-1" x-text="err('time')"></p>
+      </div>
+
+      <!-- platba -->
+      <div>
+        <p class="font-bold mb-1.5" x-text="form.type === 'rozvoz' ? 'Platba u kuriéra' : 'Platba pri odbere'"></p>
+        <div class="grid grid-cols-3 gap-2">
+          <template x-for="(label, key) in payments" :key="key">
+            <button type="button" @click="form.payment = key" class="rounded-xl border px-2 py-2.5 font-semibold"
+                    :class="form.payment === key ? 'border-brand bg-brand-soft' : 'border-stone-300'" x-text="label"></button>
+          </template>
+        </div>
+      </div>
+
+      <!-- kontakt -->
+      <div class="grid gap-3">
+        <div>
+          <label for="name" class="font-bold block mb-1.5">Meno</label>
+          <input id="name" x-model="form.name" autocomplete="name" maxlength="100" class="w-full rounded-xl border border-stone-300 px-3 py-2.5">
+          <p x-show="err('name')" data-error class="text-brand mt-1" x-text="err('name')"></p>
+        </div>
+        <div>
+          <label for="phone" class="font-bold block mb-1.5">Telefón</label>
+          <input id="phone" x-model="form.phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="0904 123 456"
+                 class="w-full rounded-xl border border-stone-300 px-3 py-2.5">
+          <p x-show="err('phone')" data-error class="text-brand mt-1" x-text="err('phone')"></p>
+        </div>
+        <div x-show="form.type === 'rozvoz'">
+          <label for="address" class="font-bold block mb-1.5">Adresa</label>
+          <input id="address" x-model="form.address" autocomplete="street-address" maxlength="255" placeholder="Ulica a číslo domu"
+                 class="w-full rounded-xl border border-stone-300 px-3 py-2.5">
+          <p x-show="err('address')" data-error class="text-brand mt-1" x-text="err('address')"></p>
+        </div>
+        <div>
+          <label for="note" class="font-bold block mb-1.5">Poznámka <span class="font-normal text-stone-500">(nepovinné)</span></label>
+          <textarea id="note" x-model="form.note" rows="2" maxlength="500" placeholder="napr. zvonček nefunguje, volajte"
+                    class="w-full rounded-xl border border-stone-300 px-3 py-2.5"></textarea>
+        </div>
+        <label class="flex items-start gap-3">
+          <input type="checkbox" x-model="form.consent" class="mt-0.5 h-5 w-5 accent-brand">
+          <span>Súhlasím so spracovaním osobných údajov na vybavenie objednávky. <a href="#gdpr" @click="cartOpen = false" class="text-brand underline">Viac</a></span>
+        </label>
+        <p x-show="err('consent')" data-error class="text-brand -mt-2" x-text="err('consent')"></p>
+      </div>
+
+      <!-- súčty -->
+      <dl class="grid grid-cols-2 gap-y-1 rounded-xl bg-stone-50 p-3" x-show="priced && !priced.error">
+        <dt>Pizze</dt><dd class="text-right tabular-nums" x-text="eur(priced?.subtotal_cents)"></dd>
+        <template x-if="form.type === 'rozvoz'">
+          <dt>Doprava</dt>
+        </template>
+        <template x-if="form.type === 'rozvoz'">
+          <dd class="text-right tabular-nums" x-text="zone ? eur(priced?.delivery_fee_cents) : '—'"></dd>
+        </template>
+        <dt class="font-bold text-base">Spolu</dt><dd class="text-right font-bold text-base tabular-nums" x-text="eur(priced?.total_cents)"></dd>
+      </dl>
+
+      <button type="submit" :disabled="!cart.length || !orderingEnabled"
+              class="h-14 rounded-2xl bg-brand text-white text-lg font-bold disabled:opacity-40 mb-[env(safe-area-inset-bottom)]">
+        <span x-text="config.demo ? 'Objednať (test – neodošle sa)' : 'Objednať'"></span>
+      </button>
+    </form>
+  </section>
+</div>
+
+<!-- ======= výsledok (demo) ======= -->
+<div x-show="result" x-cloak class="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+  <div class="absolute inset-0 bg-black/50"></div>
+  <section class="relative w-full sm:max-w-lg max-h-[94vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 grid gap-4 text-sm" role="dialog" aria-modal="true">
+    <template x-if="result">
+      <div class="grid gap-4">
+        <div class="rounded-xl bg-yellow-300 p-3 font-bold text-center">TESTOVACIA VERZIA – objednávka NEBOLA odoslaná</div>
+        <h2 class="text-xl font-extrabold">Takto by vyzerala vaša objednávka</h2>
+        <ul class="grid gap-2">
+          <template x-for="l in result.lines" :key="l.title + l.total">
+            <li class="flex gap-3">
+              <span class="font-semibold tabular-nums" x-text="l.qty + '×'"></span>
+              <span class="flex-1"><span class="font-semibold" x-text="l.title"></span>
+                <span class="block text-xs text-stone-500" x-text="l.mods.join(', ')"></span></span>
+              <span class="tabular-nums" x-text="eur(l.total)"></span>
+            </li>
+          </template>
+        </ul>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dt class="text-stone-500">Spôsob</dt><dd x-text="result.payload.type === 'rozvoz' ? 'Rozvoz – ' + result.payload.address : 'Osobný odber'"></dd>
+          <dt class="text-stone-500">Kedy</dt><dd x-text="result.when"></dd>
+          <dt class="text-stone-500">Platba</dt><dd x-text="payments[result.payload.payment]"></dd>
+          <dt class="text-stone-500">Kontakt</dt><dd x-text="result.payload.name + ', ' + result.payload.phone"></dd>
+          <dt class="text-stone-500" x-show="result.fee">Doprava</dt><dd x-show="result.fee" x-text="eur(result.fee)"></dd>
+          <dt class="font-bold">Spolu</dt><dd class="font-bold" x-text="eur(result.total)"></dd>
+        </dl>
+        <details class="rounded-xl bg-stone-50 p-3">
+          <summary class="cursor-pointer font-semibold">Technické údaje (čo by sa poslalo na server)</summary>
+          <pre class="mt-2 text-xs whitespace-pre-wrap break-all" x-text="JSON.stringify(result.payload, null, 2)"></pre>
+        </details>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" @click="result = null; cartOpen = true" class="h-12 rounded-xl border border-stone-300 font-semibold">Späť do košíka</button>
+          <button type="button" @click="newOrder()" class="h-12 rounded-xl bg-brand text-white font-bold">Nová objednávka</button>
+        </div>
+      </div>
+    </template>
+  </section>
+</div>
+
+<footer class="max-w-3xl mx-auto px-4 pb-8 text-xs text-stone-500" x-show="menu" x-cloak>
+  <p x-text="'Menu aktualizované ' + (menu?.generated_at || '').replace('T', ' ')"></p>
+</footer>
+</body>
+</html>
