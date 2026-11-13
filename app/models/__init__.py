@@ -1,0 +1,4 @@
+"""Všetky modely importuj sem, aby ich videl Alembic (Base.metadata)."""
+from app.models.setting import Setting
+
+__all__ = ["Setting"]

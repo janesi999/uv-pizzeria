@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UV Pizzeria</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #222; background: #fff; }
+    h1 { color: #b3261e; }
+    dt { font-weight: 600; margin-top: .5rem; }
+    .ok { color: #1b7f3b; }
+  </style>
+</head>
+<body>
+  <h1>UV Pizzeria – objednávkový systém</h1>
+  <p class="ok">Server beží ✔</p>
+  <dl>
+    <dt>Režim</dt><dd>{{ info.mode }}</dd>
+    <dt>SQLite journal mode</dt><dd>{{ info.database.journal_mode }}</dd>
+    <dt>Verzia databázy (Alembic)</dt><dd>{{ info.database.alembic_revision or "— migrácie neboli spustené" }}</dd>
+  </dl>
+  <p><a href="/docs">API dokumentácia</a> · <a href="/health">/health</a></p>
+</body>
+</html>

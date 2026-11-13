@@ -1,0 +1,63 @@
+# UV Pizzeria – objednávkový systém
+
+Objednávkový systém pre UV Pizzeria (Banská Štiavnica). Špecifikácia: [SPEC.md](SPEC.md).
+
+Jedna kódová báza (FastAPI + SQLite), ktorá beží v dvoch režimoch:
+- `APP_MODE=local` – server v pizzerii (pult, kuchyňa, admin),
+- `APP_MODE=cloud` – verejné API pre web.
+
+## Inštalácia (prvýkrát)
+
+Potrebný je **Python 3.12**.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e '.[dev]'
+cp .env.example .env        # a uprav SECRET_KEY
+alembic upgrade head        # vytvorí databázu data/uv_pizzeria.db
+```
+
+## Spustenie
+
+```bash
+source .venv/bin/activate
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+- http://localhost:8000 – úvodná stránka so stavom servera
+- http://localhost:8000/health – stav v JSON (režim, WAL, verzia DB)
+- http://localhost:8000/docs – API dokumentácia
+
+Z iPadu v tej istej Wi-Fi: `http://<IP-počítača>:8000`.
+
+## Testy
+
+```bash
+pytest
+```
+
+## Migrácie databázy
+
+```bash
+alembic revision --autogenerate -m "popis zmeny"   # po zmene modelov v app/models/
+alembic upgrade head
+```
+
+## Štruktúra
+
+```
+app/
+  config.py      nastavenia z .env
+  db.py          SQLAlchemy engine (SQLite vo WAL režime), session
+  main.py        FastAPI aplikácia
+  models/        databázové modely
+  templates/     Jinja2 šablóny
+alembic/         migrácie
+tests/           pytest
+data/            SQLite databáza (necommituje sa)
+```
+
+## Bezpečnosť
+
+Súbor `.env` ani databáza sa **nikdy necommitujú** (sú v `.gitignore`). Repozitár môže byť verejný.
