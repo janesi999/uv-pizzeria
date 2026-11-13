@@ -110,8 +110,11 @@ Ako to funguje:
 - Na pulte je stav spojenia: **Web: online / bez spojenia / vypnutý**.
 - `SYNC_TOKEN` (spoločné tajomstvo) si `tools/dev.py` vygeneruje sám. Na ostrom nasadení (Etapa 9)
   bude v `.env` na oboch stranách a spojenie pôjde cez HTTPS.
-- Web na `localhost` alebo IP v domácej sieti beží v ostrom režime proti cloudu na porte 9000;
-  na GitHub Pages zostáva demo (`?demo` demo vynúti, `?api=…` nastaví inú adresu cloudu).
+- Web na `localhost` alebo IP v domácej sieti beží v ostrom režime proti cloudu na porte 9000
+  (`?api=…` tam nastaví iný cloud, `?demo` vynúti demo).
+- **Verejný web (GitHub Pages) je vždy v demo režime**, kým sa v `web/js/config.js` nevyplní `CLOUD_API`
+  (Etapa 9). Parameter `?api=` sa na verejnej adrese ignoruje, aby podvrhnutý odkaz nemohol posielať
+  údaje zákazníkov na cudzí server. Poistku kontroluje test aj krok v nasadení (`pages.yml`).
 
 ## Prihlásenie a roly
 

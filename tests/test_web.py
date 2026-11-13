@@ -230,7 +230,7 @@ def test_committed_web_files():
     assert "TESTOVACIA VERZIA – objednávky sa neodosielajú" in html
     assert 'src="js/app.js"' in html and "alpinejs@3." in html and "cdn.tailwindcss.com/3." in html
     assert 'name="robots" content="noindex"' in html
-    assert "demo," in (WEB / "js" / "config.js").read_text(encoding="utf-8")
+    assert 'export const CLOUD_API = "";' in (WEB / "js" / "config.js").read_text(encoding="utf-8")
     menu = json.loads((WEB / "menu.json").read_text(encoding="utf-8"))
     assert len(menu["pizzas"]) >= 31 and "settings" in menu
     for icon in ("icon-192.png", "apple-touch-icon.png"):
@@ -330,28 +330,59 @@ def test_shop_component_flow(shop):
 
 
 JS_CONFIG = r"""
-const cases = [["uv-pizzeria.github.io", ""], ["localhost", ""], ["192.168.1.20", ""], ["localhost", "?demo"],
-               ["www.uvpizzeria.sk", "?api=https://api.uvpizzeria.sk/"], ["8.8.8.8", ""]];
-const out = [];
-for (const [i, [hostname, search]] of cases.entries()) {
-  globalThis.location = { hostname, search, protocol: "http:" };
-  const { CONFIG } = await import(`./config.js?case=${i}`);
-  out.push([CONFIG.demo, CONFIG.apiBase, CONFIG.menuUrl]);
-}
-console.log(JSON.stringify(out));
+import { readFileSync } from "node:fs";
+globalThis.location = { hostname: "localhost", search: "", protocol: "http:" };
+const { resolveConfig, CLOUD_API } = await import("./config.js");
+const cases = JSON.parse(readFileSync(0, "utf-8"));
+console.log(JSON.stringify({
+  committed: CLOUD_API,
+  out: cases.map(([hostname, search, cloudApi]) => {
+    const c = resolveConfig({ hostname, search, protocol: hostname.endsWith(".io") ? "https:" : "http:" },
+                            cloudApi ?? CLOUD_API);
+    return [c.demo, c.apiBase, c.menuUrl];
+  }),
+}));
 """
+
+DEMO = [True, None, "menu.json"]
 
 
 @needs_node
 def test_web_config_modes():
-    assert run_node(JS_CONFIG, {}) == [
-        [True, None, "menu.json"],                                              # GitHub Pages → demo
-        [False, "http://localhost:9000", "http://localhost:9000/api/menu"],     # lokálny test
-        [False, "http://192.168.1.20:9000", "http://192.168.1.20:9000/api/menu"],  # mobil v domácej sieti
-        [True, None, "menu.json"],                                              # ?demo
-        [False, "https://api.uvpizzeria.sk", "https://api.uvpizzeria.sk/api/menu"],
-        [True, None, "menu.json"],                                              # cudzia verejná IP → demo
+    cases = [
+        ["uv-pizzeria.github.io", "", None],                                    # GitHub Pages
+        ["uv-pizzeria.github.io", "?api=https://utocnik.example", None],        # podvrhnutý odkaz
+        ["www.uvpizzeria.sk", "?api=https://api.uvpizzeria.sk", None],          # ani na doméne
+        ["8.8.8.8", "", None],                                                  # cudzia verejná IP
+        ["192.168.1.20.utocnik.example", "", None],                             # nie je domáca sieť
+        ["localhost", "", None],                                                # lokálny test
+        ["192.168.1.20", "", None],                                             # mobil v domácej sieti
+        ["localhost", "?api=http://127.0.0.1:9100", None],                      # iný lokálny cloud
+        ["localhost", "?demo", None],
+        ["www.uvpizzeria.sk", "", "https://api.uvpizzeria.sk/"],                # Etapa 9: nastavené
+        ["www.uvpizzeria.sk", "?demo", "https://api.uvpizzeria.sk"],
     ]
+    js = run_node(JS_CONFIG, cases)
+    assert js["out"] == [
+        DEMO, DEMO, DEMO, DEMO, DEMO,
+        [False, "http://localhost:9000", "http://localhost:9000/api/menu"],
+        [False, "http://192.168.1.20:9000", "http://192.168.1.20:9000/api/menu"],
+        [False, "http://127.0.0.1:9100", "http://127.0.0.1:9100/api/menu"],
+        DEMO,
+        [False, "https://api.uvpizzeria.sk", "https://api.uvpizzeria.sk/api/menu"],
+        DEMO,
+    ]
+
+
+@needs_node
+def test_published_web_stays_demo_until_cloud_is_deployed():
+    """Poistka: verejný web (GitHub Pages) musí byť v demo režime, kým cloud nie je nasadený (Etapa 9).
+
+    Keď sa cloud nasadí a CLOUD_API sa v web/js/config.js vyplní, tento test sa vedome upraví.
+    """
+    js = run_node(JS_CONFIG, [["uv-pizzeria.github.io", "", None]])
+    assert js["committed"] == "", "web/js/config.js: CLOUD_API musí ostať prázdne, kým cloud nebeží"
+    assert js["out"] == [DEMO]
 
 
 JS_LIVE = r"""

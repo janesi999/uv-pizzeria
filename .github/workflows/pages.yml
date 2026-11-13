@@ -25,6 +25,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Poistka: kým cloud nie je nasadený (Etapa 9), verejný web smie ísť len v DEMO režime.
+      # Pri nasadení cloudu sa tento krok vedome odstráni spolu s vyplnením CLOUD_API v web/js/config.js.
+      - name: Kontrola – web je v demo režime
+        run: |
+          node --input-type=module -e '
+            globalThis.location = { hostname: "uv-pizzeria.github.io", search: "?api=https://x.example", protocol: "https:" };
+            const { CONFIG } = await import("./web/js/config.js");
+            if (!CONFIG.demo) { console.error("Verejný web by NEBOL v demo režime – nasadenie zastavené."); process.exit(1); }
+            console.log("OK: verejný web je v demo režime");'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
