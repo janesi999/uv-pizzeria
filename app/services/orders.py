@@ -185,7 +185,8 @@ def time_warnings(db: Session, data: OrderIn, est: timing.Estimate) -> list[str]
 
 
 def create_order(db: Session, data: OrderIn, created_by: str | None = None,
-                 user_id: int | None = None) -> Order:
+                 user_id: int | None = None, order_id: str | None = None) -> Order:
+    """order_id: UUID z webu (cloud) – rovnaká objednávka má všade rovnaké id."""
     errors = validate(data)
     if errors:
         raise OrderError("; ".join(errors.values()))
@@ -212,6 +213,7 @@ def create_order(db: Session, data: OrderIn, created_by: str | None = None,
     requested = local_to_utc(_requested_dt(data.requested_time)) if data.requested_time else None
     estimated = requested or local_to_utc(est.ready_at_local)
     order = Order(
+        **({"id": order_id} if order_id else {}),
         daily_number=next_daily_number(db),
         source="pizzeria" if data.type == "na_mieste" and data.source != "web" else data.source,
         type=data.type,

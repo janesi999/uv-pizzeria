@@ -43,3 +43,10 @@ class OrderIn(BaseModel):
         if not TIME_RE.match(v):
             raise ValueError("Čas musí byť v tvare HH:MM")
         return v
+
+
+class WebOrderIn(OrderIn):
+    """Objednávka z verejného webu (cloud). Zdroj je vždy „web“, súhlas so spracovaním údajov je povinný."""
+    source: Literal["web"] = "web"
+    type: Literal["rozvoz", "osobny_odber"]
+    consent: bool = False

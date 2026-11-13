@@ -81,6 +81,38 @@ python -m http.server -d web 8080      # náhľad na http://localhost:8080
   `.github/workflows/pages.yml` nasadí `web/` pri každom pushnutí zmeny na `main`.
   `menu.json` je verejný – obsahuje len menu, zóny, telefón a otváracie hodiny.
 
+## Cloud a webové objednávky (Etapa 7) – lokálny test
+
+Jedna kódová báza, dva režimy: **lokálny server** v pizzerii (`APP_MODE=local`) a **cloud** (`APP_MODE=cloud`).
+Na jednom počítači sa dá vyskúšať všetko naraz:
+
+```bash
+source .venv/bin/activate
+python tools/dev.py
+```
+
+| Čo | Adresa |
+|---|---|
+| Pult / kuchyňa / admin | http://localhost:8000 |
+| Web pre zákazníka (ostrý režim) | http://localhost:8080 |
+| Cloud API | http://localhost:9000/api/stav |
+
+Ako to funguje:
+- Pizzeria sa na cloud pripája **sama** (odchádzajúce spojenie, netreba verejnú IP). Jedna požiadavka
+  `/sync/poll` je zároveň heartbeat, potvrdenie doručenia a zmeny stavov; cloud na ňu odpovie hneď,
+  keď má novú objednávku (inak po ~15 s).
+- Menu, zóny a nastavenia sa do cloudu posielajú automaticky pri zmene (rovnaké tabuľky, rovnaký výpočet ceny).
+- Objednávka z webu čaká v cloude (`outbox`), kým ju pizzeria nepotvrdí. Opakované doručenie nevytvorí
+  duplikát (rovnaké UUID). Po 48 h sa doručené objednávky z cloudu zmažú (osobné údaje).
+- Web neprijíma objednávky, keď: pizzeria sa neozvala > 2 min, web objednávky sú vypnuté, je zatvorené.
+  Vtedy ukáže „Momentálne prijímame objednávky len telefonicky“.
+- Zákazník po odoslaní vidí stav (prijatá #12, pečie sa…); zmena stavu sa do cloudu dostane do ~15 s.
+- Na pulte je stav spojenia: **Web: online / bez spojenia / vypnutý**.
+- `SYNC_TOKEN` (spoločné tajomstvo) si `tools/dev.py` vygeneruje sám. Na ostrom nasadení (Etapa 9)
+  bude v `.env` na oboch stranách a spojenie pôjde cez HTTPS.
+- Web na `localhost` alebo IP v domácej sieti beží v ostrom režime proti cloudu na porte 9000;
+  na GitHub Pages zostáva demo (`?demo` demo vynúti, `?api=…` nastaví inú adresu cloudu).
+
 ## Prihlásenie a roly
 
 | Rola | Vidí |
@@ -126,7 +158,7 @@ app/
   models/        databázové modely
   routers/       admin, pult, kuchyna (HTML), api (JSON), live (WebSocket)
   services/      nastavenia, výpočet ceny (pricing.py), objednávky a stavy (orders.py),
-                 živé aktualizácie (live.py)
+                 živé aktualizácie (live.py), odhad času (timing.py), cloud (cloud.py), synchronizácia (sync.py)
   schemas.py     vstupné dáta objednávky
   static/        CSS, htmx (lokálne – funguje bez internetu)
   templates/     Jinja2 šablóny

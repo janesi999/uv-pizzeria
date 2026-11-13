@@ -13,15 +13,11 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.services import settings as settings_svc
-from app.services.menu import menu_payload
+from app.services.menu import PUBLIC_SETTINGS, menu_payload
 from app.timeutil import now_local
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "web" / "menu.json"
-
-# nastavenia, ktoré web potrebuje – nič iné z tabuľky settings sa nezverejní
-PUBLIC_SETTINGS = ("telefon", "otvaracie_hodiny", "zakladna_priprava_min", "kapacita_pece",
-                   "cas_pecenia_min", "manualne_navysenie_min")
 
 
 def build(db: Session) -> dict:

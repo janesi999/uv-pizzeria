@@ -115,3 +115,8 @@ body.live-offline .kbar { box-shadow: inset 0 -4px 0 var(--brand); }
   color: var(--text); cursor: pointer; border-left: 1px solid var(--line); }
 .boost-seg button:first-child { border-left: 0; }
 .boost-seg button.on { background: var(--warn); color: #111; }
+
+.web-state { font-weight: 600; }
+.web-ok { color: var(--ok); }
+.web-err { color: var(--brand); }
+.web-off { color: var(--muted); }

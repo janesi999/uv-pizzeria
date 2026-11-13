@@ -48,9 +48,12 @@ def pizzas_in_kitchen(db: Session) -> int:
     return sum(o.pizza_count for o in orders if o.requested_time is None or o.ready_by <= limit)
 
 
-def estimate(db: Session, order_type: str, zone_minutes: int | None, new_pizzas: int) -> Estimate:
+def estimate(db: Session, order_type: str, zone_minutes: int | None, new_pizzas: int,
+             queue: int | None = None) -> Estimate:
+    """queue = pizze v kuchyni; ak nie je zadané, spočíta sa z objednávok (cloud ho berie z heartbeatu)."""
     s = settings_svc.get_all(db)
-    queue = pizzas_in_kitchen(db)
+    if queue is None:
+        queue = pizzas_in_kitchen(db)
     batches = math.ceil((queue + max(new_pizzas, 1)) / max(s["kapacita_pece"], 1))
     kitchen = s["zakladna_priprava_min"] + batches * s["cas_pecenia_min"] + s["manualne_navysenie_min"]
     delivery = (zone_minutes or 0) if order_type == "rozvoz" else 0

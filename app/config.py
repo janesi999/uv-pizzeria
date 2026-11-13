@@ -19,6 +19,16 @@ class Settings(BaseSettings):
     port: int = 8000
     debug: bool = False
 
+    # ---- spojenie lokálny server ↔ cloud (Etapa 7) ----
+    # spoločný tajný token – rovnaký na oboch stranách; prázdny = synchronizácia vypnutá
+    sync_token: str = ""
+    # len lokálny server: adresa cloudu, napr. http://127.0.0.1:9000 (prázdne = bez cloudu)
+    cloud_url: str = ""
+    sync_wait_s: int = 15
+    # len cloud: z ktorých stránok smie web volať API (CORS), čiarkou oddelené / regulárny výraz
+    cors_origins: str = ""
+    cors_origin_regex: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -3,6 +3,7 @@
   <span class="boost-est" title="Odhad pre 1 pizzu na osobný odber pri aktuálnej vyťaženosti; pri rozvoze + čas zóny">
     Odhad <strong>~{{ est.minutes }} min</strong>{% if est.queue_pizzas %} · v kuchyni {{ est.queue_pizzas }} pízz{% endif %}
   </span>
+  <span class="web-state web-{{ web_cls }}" {% if web_error and web_cls == 'err' %}title="{{ web_error }}"{% endif %}>{{ web_text }}</span>
   <span class="boost-label">Navýšenie:</span>
   <span class="boost-seg" role="group" aria-label="Manuálne navýšenie odhadu">
     {% for m in choices %}

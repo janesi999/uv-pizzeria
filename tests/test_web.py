@@ -220,7 +220,7 @@ def test_export_cli_writes_file(shop, tmp_path, monkeypatch):
 def test_api_menu_same_shape_as_export(client, shop):
     api = client.get("/api/menu").json()
     exp = export_web.build(shop)
-    assert {k: v for k, v in exp.items() if k not in ("settings", "generated_at")} == api
+    assert {k: v for k, v in exp.items() if k != "generated_at"} == api
 
 
 # ---------- statické súbory webu ----------
@@ -230,7 +230,7 @@ def test_committed_web_files():
     assert "TESTOVACIA VERZIA – objednávky sa neodosielajú" in html
     assert 'src="js/app.js"' in html and "alpinejs@3." in html and "cdn.tailwindcss.com/3." in html
     assert 'name="robots" content="noindex"' in html
-    assert "demo: true" in (WEB / "js" / "config.js").read_text(encoding="utf-8")
+    assert "demo," in (WEB / "js" / "config.js").read_text(encoding="utf-8")
     menu = json.loads((WEB / "menu.json").read_text(encoding="utf-8"))
     assert len(menu["pizzas"]) >= 31 and "settings" in menu
     for icon in ("icon-192.png", "apple-touch-icon.png"):
@@ -252,6 +252,7 @@ let factory;
 const store = {};
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
 globalThis.window = { Alpine: { data: (name, f) => { factory = f; } }, scrollTo() {} };
+globalThis.location = { hostname: "uv-pizzeria.github.io", search: "", protocol: "https:" };  // GitHub Pages → demo
 globalThis.document = { addEventListener: (ev, fn) => ev === "alpine:init" && fn(), querySelector: () => null };
 const menu = JSON.parse(readFileSync(0, "utf-8"));
 globalThis.fetch = async () => ({ ok: true, json: async () => menu });
@@ -326,3 +327,94 @@ def test_shop_component_flow(shop):
     o = price_order(shop, data.items, data.type, data.zone_id)
     assert js["total"] == o.total_cents
     assert js["savedAfter"] == 2 and js["afterNew"] == 0
+
+
+JS_CONFIG = r"""
+const cases = [["uv-pizzeria.github.io", ""], ["localhost", ""], ["192.168.1.20", ""], ["localhost", "?demo"],
+               ["www.uvpizzeria.sk", "?api=https://api.uvpizzeria.sk/"], ["8.8.8.8", ""]];
+const out = [];
+for (const [i, [hostname, search]] of cases.entries()) {
+  globalThis.location = { hostname, search, protocol: "http:" };
+  const { CONFIG } = await import(`./config.js?case=${i}`);
+  out.push([CONFIG.demo, CONFIG.apiBase, CONFIG.menuUrl]);
+}
+console.log(JSON.stringify(out));
+"""
+
+
+@needs_node
+def test_web_config_modes():
+    assert run_node(JS_CONFIG, {}) == [
+        [True, None, "menu.json"],                                              # GitHub Pages → demo
+        [False, "http://localhost:9000", "http://localhost:9000/api/menu"],     # lokálny test
+        [False, "http://192.168.1.20:9000", "http://192.168.1.20:9000/api/menu"],  # mobil v domácej sieti
+        [True, None, "menu.json"],                                              # ?demo
+        [False, "https://api.uvpizzeria.sk", "https://api.uvpizzeria.sk/api/menu"],
+        [True, None, "menu.json"],                                              # cudzia verejná IP → demo
+    ]
+
+
+JS_LIVE = r"""
+import { readFileSync } from "node:fs";
+let factory;
+const store = {};
+const input = JSON.parse(readFileSync(0, "utf-8"));
+const menu = input.menu;
+let stav = { accepting: true, reason: "online", message: "", phone: "+421 904 877 087", queue_pizzas: 8 };
+const calls = [];
+globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+globalThis.window = { Alpine: { data: (n, f) => { factory = f; } }, scrollTo() {} };
+globalThis.document = { addEventListener: (ev, fn) => ev === "alpine:init" && fn(), querySelector: () => null };
+globalThis.location = { hostname: "localhost", search: "", protocol: "http:" };
+const resp = (status, body) => ({ ok: status < 400, status, json: async () => body });
+globalThis.fetch = async (url, opts = {}) => {
+  calls.push([opts.method || "GET", url, opts.body ? JSON.parse(opts.body) : null]);
+  if (url.endsWith("/api/menu")) return resp(200, menu);
+  if (url.endsWith("/api/stav")) return resp(200, stav);
+  if (url.endsWith("/api/objednavky") && opts.method === "POST")
+    return stav.accepting ? resp(200, { ok: true, id: "abc", token: "tok", total_cents: 1750 })
+                          : resp(503, { ok: false, errors: [stav.message] });
+  if (url.includes("/api/objednavky/abc?t=tok")) return resp(200, { status: "prijata", daily_number: 7, estimated_time: "18:40" });
+  return resp(404, {});
+};
+globalThis.setTimeout = (f) => 0;  // sledovanie stavu neopakovať v teste
+await import("./app.js");
+const c = factory();
+c.$watch = () => {}; c.$nextTick = (f) => f();
+await c.init();
+const out = { menuFromApi: calls[0][1], queueInEstimate: c.est.minutes };
+const p1 = menu.pizzas.find((p) => p.number === 1);
+c.openEditor(p1); c.editor.item.qty = 2; c.saveEditor();
+Object.assign(c.form, { name: "Jana", phone: "0904111222", consent: true, type: "osobny_odber" });
+await c.send();
+out.posted = calls.find((x) => x[0] === "POST")[2];
+await new Promise((r) => setImmediate(r));
+out.track = c.trackView;
+out.cartAfter = c.cart.length;
+out.savedTrack = JSON.parse(store["uv-web-v1"]).track.id;
+// pizzeria offline → objednávať sa nedá, ukáže sa telefón
+stav = { accepting: false, reason: "offline", message: "Momentálne prijímame objednávky len telefonicky: +421 904 877 087", phone: "", queue_pizzas: 0 };
+await c.refreshStatus();
+out.enabledOffline = c.orderingEnabled;
+out.closedMessage = c.closedMessage;
+c.openEditor(p1); c.saveEditor();
+await c.send();
+out.serverErrors = c.serverErrors;
+console.log(JSON.stringify(out));
+process.exit(0);
+"""
+
+
+@needs_node
+def test_web_live_mode_flow(shop):
+    menu = export_web.build(shop)
+    js = run_node(JS_LIVE, {"menu": menu})
+    assert js["menuFromApi"] == "http://localhost:9000/api/menu"
+    s = menu["settings"]
+    # 8 pízz v kuchyni (z /api/stav) + 1 nová → 3 várky po 4
+    assert js["queueInEstimate"] == s["zakladna_priprava_min"] + 3 * s["cas_pecenia_min"] + s["manualne_navysenie_min"]
+    assert js["posted"]["consent"] is True and js["posted"]["source"] == "web" and js["posted"]["items"][0]["qty"] == 2
+    assert js["track"]["title"] == "Prijatá" and "#7" in js["track"]["text"] and "18:40" in js["track"]["text"]
+    assert js["cartAfter"] == 0 and js["savedTrack"] == "abc"
+    assert js["enabledOffline"] is False and "len telefonicky" in js["closedMessage"]
+    assert js["serverErrors"] == ["Momentálne prijímame objednávky len telefonicky: +421 904 877 087"]

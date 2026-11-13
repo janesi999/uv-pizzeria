@@ -4,6 +4,10 @@ from sqlalchemy.orm import Session
 from app.models import DeliveryZone, Extra, Pizza, Surcharge
 from app.models.menu import ALLERGENS
 
+# nastavenia, ktoré smie vidieť verejnosť (web) – nič iné z tabuľky settings sa nezverejní
+PUBLIC_SETTINGS = ("telefon", "otvaracie_hodiny", "zakladna_priprava_min", "kapacita_pece",
+                   "cas_pecenia_min", "manualne_navysenie_min")
+
 
 def menu_payload(db: Session) -> dict:
     pizzas = db.query(Pizza).order_by(Pizza.sort_order, Pizza.number).all()

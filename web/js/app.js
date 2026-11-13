@@ -1,5 +1,6 @@
 // Verejný web UV Pizzeria – Alpine.js komponent.
-// DEMO režim (Etapa 6): menu zo statického menu.json, objednávka sa NEODOŠLE, len sa zobrazí.
+// DEMO režim: menu zo statického menu.json, objednávka sa NEODOŠLE, len sa zobrazí.
+// OSTRÝ režim (Etapa 7): menu, stav a objednávky cez cloudové API (CONFIG.apiBase).
 import { CONFIG } from "./config.js";
 import { formatEur, isValidPhone, makeCatalog, normalizePhone, priceItem, priceOrder, CREAM_CODE, DOUGH_CODES, HALF_CODE } from "./pricing.js";
 import { estimate, isOpenAt, pizzeriaNow, timeSlots, todayHours, toHHMM, windowFor } from "./timing.js";
@@ -12,6 +13,8 @@ const newKey = () => `${Date.now()}-${++keySeq}`;
 
 const CATEGORY_LABELS = { standard: "Prílohy", premium: "Prémiové prílohy", dressing: "Dresingy" };
 const PAYMENTS = { karta: "Karta", hotovost: "Hotovosť", stravenky: "Stravenky" };
+const FINAL = ["neprijata", "dorucena", "vydana", "zamietnuta", "zrusena"];
+const TRACK_HOURS = 12;
 
 function emptyItem(pizza) {
   return { key: null, pizza_id: pizza.id, half_pizza_id: null, qty: 1, extra_ids: [], surcharge_codes: [], folded: false, note: "" };
@@ -36,19 +39,25 @@ document.addEventListener("alpine:init", () => {
             name: "", phone: "", address: "", note: "", consent: false },
     tried: false,
     result: null,
+    web: { accepting: true, reason: "", message: "", queue_pizzas: 0 },
+    sending: false,
+    serverErrors: [],
+    track: null,   // {id, token, type, created, status: {...}} – sledovanie odoslanej objednávky
 
     async init() {
       const saved = load();
       this.cart = (saved.cart || []).map((it) => ({ ...it, key: newKey() }));
       Object.assign(this.form, saved.customer || {});
       try {
-        const r = await fetch(CONFIG.menuUrl, { cache: "no-cache" });
-        if (!r.ok) throw new Error(r.status);
-        this.menu = await r.json();
-        this.cat = makeCatalog(this.menu);
+        this.menu = await this.getJson(CONFIG.menuUrl);
       } catch {
-        this.loadError = "Menu sa nepodarilo načítať. Skúste obnoviť stránku.";
+        if (!CONFIG.demo) {  // cloud nedostupný – menu aspoň ukážeme, objednávať sa nedá
+          try { this.menu = await this.getJson(CONFIG.fallbackMenuUrl); } catch { /* nič */ }
+          this.web = { accepting: false, reason: "offline", message: "", queue_pizzas: 0 };
+        }
+        if (!this.menu) this.loadError = "Menu sa nepodarilo načítať. Skúste obnoviť stránku.";
       }
+      if (this.menu) this.cat = makeCatalog(this.menu);
       this.loading = false;
       if (this.menu) {
         // položky, ktoré medzitým zmizli z menu alebo sa vypredali, z košíka vyhodíme
@@ -57,13 +66,22 @@ document.addEventListener("alpine:init", () => {
         else if (this.form.zone_id && !this.cat.zones.has(Number(this.form.zone_id))) this.form.zone_id = "";
       }
       setInterval(() => { this.now = pizzeriaNow(); }, 30000);
+      if (!CONFIG.demo) {
+        if (this.web.reason !== "offline") await this.refreshStatus();  // odhad potrebuje vyťaženosť kuchyne
+        setInterval(() => this.refreshStatus(), 30000);
+        if (saved.track && Date.now() - saved.track.created < TRACK_HOURS * 3600e3) {
+          this.track = saved.track;
+          this.pollTrack();
+        }
+      }
       this.$watch("cart", () => this.persist());
       this.$watch("form", () => this.persist());
     },
 
     persist() {
       const { name, phone, address, type, zone_id, payment } = this.form;
-      save({ cart: this.cart.map(({ key, ...rest }) => rest), customer: { name, phone, address, type, zone_id, payment } });
+      save({ cart: this.cart.map(({ key, ...rest }) => rest), customer: { name, phone, address, type, zone_id, payment },
+             track: this.track && { ...this.track, status: undefined } });
     },
 
     // ---------- menu ----------
@@ -165,7 +183,7 @@ document.addEventListener("alpine:init", () => {
     },
     get est() {
       if (!this.settings) return null;
-      return estimate(this.settings, this.form.type, this.zone?.delivery_minutes, this.cartCount);
+      return estimate(this.settings, this.form.type, this.zone?.delivery_minutes, this.cartCount, this.web.queue_pizzas || 0);
     },
     get asapAt() { return this.est ? toHHMM(Math.ceil((this.now.minutes + this.est.minutes) / 5) * 5) : ""; },
     get slots() { return this.est ? timeSlots(this.settings.otvaracie_hodiny, this.now, this.est.minutes) : []; },
@@ -189,7 +207,11 @@ document.addEventListener("alpine:init", () => {
       return e;
     },
     err(field) { return this.tried ? this.errors[field] : ""; },
-    get orderingEnabled() { return CONFIG.demo || this.isOpenNow; },
+    get orderingEnabled() { return CONFIG.demo || (this.web.accepting && !this.sending); },
+    get closedMessage() {
+      if (CONFIG.demo || this.web.accepting) return "";
+      return this.web.message || `Momentálne prijímame objednávky len telefonicky: ${this.settings?.telefon || ""}`;
+    },
 
     // Tvar dát rovnaký ako OrderIn na serveri (app/schemas.py) – v Etape 7 sa pošle na API.
     get payload() {
@@ -204,10 +226,12 @@ document.addEventListener("alpine:init", () => {
     },
     submit() {
       this.tried = true;
+      this.serverErrors = [];
       if (Object.keys(this.errors).length) {
         this.$nextTick(() => document.querySelector("[data-error]")?.scrollIntoView({ behavior: "smooth", block: "center" }));
         return;
       }
+      if (!CONFIG.demo) return this.send();
       const p = this.priced;
       this.result = {
         payload: this.payload,
@@ -224,6 +248,81 @@ document.addEventListener("alpine:init", () => {
       this.tried = false;
       Object.assign(this.form, { note: "", consent: false, timeMode: "asap", time: "" });
       window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+
+    // ---------- ostrý režim: cloud ----------
+    async getJson(url) {
+      const r = await fetch(url, { cache: "no-cache" });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    },
+    async refreshStatus() {
+      try { this.web = await this.getJson(`${CONFIG.apiBase}/api/stav`); }
+      catch { this.web = { accepting: false, reason: "offline", message: "", queue_pizzas: 0 }; }
+    },
+    async send() {
+      this.sending = true;
+      try {
+        const r = await fetch(`${CONFIG.apiBase}/api/objednavky`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...this.payload, consent: this.form.consent }),
+        });
+        const data = await r.json().catch(() => ({ ok: false, errors: ["Neočakávaná odpoveď servera."] }));
+        if (!r.ok || !data.ok) {
+          this.serverErrors = data.errors || data.detail && [data.detail] || ["Objednávku sa nepodarilo odoslať."];
+          if (r.status === 503) this.refreshStatus();
+          return;
+        }
+        this.track = { id: data.id, token: data.token, type: this.form.type, created: Date.now(),
+                       total: data.total_cents, status: { status: "odoslana" } };
+        this.cart = [];
+        this.tried = false;
+        Object.assign(this.form, { note: "", consent: false, timeMode: "asap", time: "" });
+        this.cartOpen = false;
+        this.persist();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        this.pollTrack();
+      } catch {
+        this.serverErrors = ["Server neodpovedá. Skontrolujte pripojenie alebo nám zavolajte."];
+      } finally {
+        this.sending = false;
+      }
+    },
+    async pollTrack() {
+      clearTimeout(this._track);
+      if (!this.track) return;
+      try {
+        const st = await this.getJson(`${CONFIG.apiBase}/api/objednavky/${this.track.id}?t=${encodeURIComponent(this.track.token)}`);
+        if (this.track) this.track.status = st;
+      } catch (e) {
+        if (e.message === "404") { this.track = null; this.persist(); return; }  // už je zmazaná
+      }
+      if (this.track && !FINAL.includes(this.track.status?.status)) this._track = setTimeout(() => this.pollTrack(), 5000);
+    },
+    dismissTrack() { clearTimeout(this._track); this.track = null; this.persist(); },
+    get trackView() {
+      const t = this.track;
+      if (!t) return null;
+      const s = t.status || {};
+      const n = s.daily_number ? ` #${s.daily_number}` : "";
+      const phone = this.settings?.telefon || "";
+      const map = {
+        odoslana: ["Odoslaná", "Čakáme, kým objednávku prevezme pizzeria…", "wait"],
+        neprijata: ["Neprijatá", `Objednávku sa nepodarilo prijať${s.error ? ": " + s.error : ""}. Zavolajte nám, prosím: ${phone}`, "bad"],
+        caka_na_schvalenie: s.proposed_time
+          ? ["Navrhujeme iný čas", `Na ${s.requested_time} to nestihneme, vieme o ${s.proposed_time}. Zavoláme vám.`, "wait"]
+          : ["Čaká na potvrdenie času", `Objednávka${n} na ${s.requested_time} – kuchyňa ešte potvrdzuje čas.`, "wait"],
+        prijata: ["Prijatá", `Objednávka${n} je prijatá. ${s.requested_time ? "Na " + s.requested_time : "Odhad: " + (s.estimated_time || "")}.`, "ok"],
+        pecie_sa: ["Pečieme", `Objednávka${n} sa práve pečie.`, "ok"],
+        upecena: ["Upečená", t.type === "rozvoz" ? `Objednávka${n} je hotová, kuriér čoskoro vyrazí.` : `Objednávka${n} je hotová – môžete si ju vyzdvihnúť.`, "ok"],
+        na_ceste: ["Na ceste", `Kuriér s objednávkou${n} je na ceste.`, "ok"],
+        dorucena: ["Doručená", "Dobrú chuť!", "ok"],
+        vydana: ["Vydaná", "Dobrú chuť!", "ok"],
+        zamietnuta: ["Zamietnutá", `Objednávku sme nemohli prijať. Zavolajte nám, prosím: ${phone}`, "bad"],
+        zrusena: ["Zrušená", "Objednávka bola zrušená.", "bad"],
+      };
+      const [title, text, tone] = map[s.status] || ["Odoslaná", "", "wait"];
+      return { title, text, tone, final: FINAL.includes(s.status) };
     },
 
     // ---------- drobnosti ----------

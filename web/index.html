@@ -55,10 +55,28 @@
 </header>
 
 <main class="max-w-3xl mx-auto px-4 pb-36">
-  <!-- zatvorené -->
-  <div x-show="settings && !isOpenNow" x-cloak class="mt-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 p-3 text-sm">
-    Momentálne máme zatvorené. <span x-show="config.demo">V testovacej verzii si objednávku môžete aj tak vyskúšať.</span>
-    <span x-show="!config.demo">Objednávky prijímame počas otváracích hodín.</span>
+  <!-- stav odoslanej objednávky (ostrý režim) -->
+  <section x-show="trackView" x-cloak class="mt-4 rounded-2xl border-2 p-4"
+           :class="{ 'border-green-600 bg-green-50': trackView?.tone === 'ok', 'border-brand bg-brand-soft': trackView?.tone === 'bad',
+                     'border-amber-400 bg-amber-50': trackView?.tone === 'wait' }" aria-live="polite">
+    <div class="flex items-start gap-3">
+      <div class="flex-1">
+        <p class="text-xs uppercase tracking-wide text-stone-500">Vaša objednávka</p>
+        <p class="text-xl font-extrabold" x-text="trackView?.title"></p>
+        <p class="text-sm mt-1" x-text="trackView?.text"></p>
+        <p class="text-xs text-stone-500 mt-2" x-show="!trackView?.final">Stav sa obnovuje automaticky.</p>
+      </div>
+      <button type="button" @click="dismissTrack()" class="-mr-1 -mt-1 h-9 w-9 rounded-full hover:bg-black/5 text-xl" aria-label="Skryť">×</button>
+    </div>
+  </section>
+
+  <!-- zatvorené / len telefonicky -->
+  <div x-show="config.demo && settings && !isOpenNow" x-cloak class="mt-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 p-3 text-sm">
+    Momentálne máme zatvorené. V testovacej verzii si objednávku môžete aj tak vyskúšať.
+  </div>
+  <div x-show="closedMessage" x-cloak class="mt-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 p-3 text-sm font-semibold">
+    <span x-text="closedMessage"></span>
+    <a :href="phoneHref" class="ml-1 underline whitespace-nowrap">Zavolať</a>
   </div>
 
   <!-- hľadanie -->
@@ -383,9 +401,13 @@
         <dt class="font-bold text-base">Spolu</dt><dd class="text-right font-bold text-base tabular-nums" x-text="eur(priced?.total_cents)"></dd>
       </dl>
 
+      <div x-show="serverErrors.length" data-error class="rounded-xl bg-brand-soft text-brand p-3 font-semibold">
+        <template x-for="m in serverErrors" :key="m"><p x-text="m"></p></template>
+      </div>
+      <p x-show="closedMessage" class="text-amber-800 font-semibold" x-text="closedMessage"></p>
       <button type="submit" :disabled="!cart.length || !orderingEnabled"
               class="h-14 rounded-2xl bg-brand text-white text-lg font-bold disabled:opacity-40 mb-[env(safe-area-inset-bottom)]">
-        <span x-text="config.demo ? 'Objednať (test – neodošle sa)' : 'Objednať'"></span>
+        <span x-text="config.demo ? 'Objednať (test – neodošle sa)' : sending ? 'Odosielam…' : 'Objednať' + (priced && !priced.error ? ' · ' + eur(priced.total_cents) : '')"></span>
       </button>
     </form>
   </section>
