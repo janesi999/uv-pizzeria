@@ -243,7 +243,8 @@ def create_order(db: Session, data: OrderIn, created_by: str | None = None,
             half_pizza_name=pi.half.name if pi.half else None,
             unit_price_cents=pi.base_cents, qty=pi.qty, note=pi.note, folded=pi.folded,
             mods=[OrderItemMod(kind=m.kind, ref_id=m.ref_id, code=m.code, name=m.name,
-                               price_cents=m.price_cents, included=m.included) for m in pi.mods],
+                               price_cents=m.price_cents, included=m.included, replacement_name=m.replacement)
+                  for m in pi.mods],
         ))
     order.events.append(OrderEvent(from_status=None, to_status=status, user_id=user_id, user_name=created_by))
     db.add(order)

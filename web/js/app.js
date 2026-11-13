@@ -2,7 +2,7 @@
 // DEMO režim: menu zo statického menu.json, objednávka sa NEODOŠLE, len sa zobrazí.
 // OSTRÝ režim (Etapa 7): menu, stav a objednávky cez cloudové API (CONFIG.apiBase).
 import { CONFIG } from "./config.js";
-import { formatEur, isValidPhone, makeCatalog, normalizePhone, priceItem, priceOrder, CREAM_CODE, DOUGH_CODES, HALF_CODE } from "./pricing.js";
+import { formatEur, isValidPhone, makeCatalog, normalizePhone, priceItem, priceOrder, removalLabel, CREAM_CODE, DOUGH_CODES, HALF_CODE } from "./pricing.js";
 import { estimate, isOpenAt, pizzeriaNow, timeSlots, todayHours, toHHMM, windowFor } from "./timing.js";
 
 const STORE_KEY = "uv-web-v1";
@@ -17,7 +17,7 @@ const FINAL = ["neprijata", "dorucena", "vydana", "zamietnuta", "zrusena"];
 const TRACK_HOURS = 12;
 
 function emptyItem(pizza) {
-  return { key: null, pizza_id: pizza.id, half_pizza_id: null, qty: 1, extra_ids: [], surcharge_codes: [], folded: false, note: "" };
+  return { key: null, pizza_id: pizza.id, half_pizza_id: null, qty: 1, extra_ids: [], surcharge_codes: [], folded: false, note: "", removals: [] };
 }
 
 document.addEventListener("alpine:init", () => {
@@ -112,7 +112,9 @@ document.addEventListener("alpine:init", () => {
     // ---------- úprava pizze ----------
     openEditor(pizza, existing = null) {
       if (!pizza.available) return;
-      this.editor = { open: true, item: existing ? JSON.parse(JSON.stringify(existing)) : emptyItem(pizza) };
+      const item = existing ? JSON.parse(JSON.stringify(existing)) : emptyItem(pizza);
+      item.removals = item.removals || [];  // košík uložený staršou verziou stránky
+      this.editor = { open: true, item };
     },
     closeEditor() { this.editor.open = false; },
     get edPizza() { return this.editor.item && this.cat.pizzas.get(this.editor.item.pizza_id); },
@@ -137,7 +139,26 @@ document.addEventListener("alpine:init", () => {
       it.half_pizza_id = value ? Number(value) : null;
       if (it.half_pizza_id) it.folded = false;
       if (!this.canCream) it.surcharge_codes = it.surcharge_codes.filter((c) => c !== CREAM_CODE);
+      it.removals = it.removals.filter((r) => this.edIngredients.includes(r.ingredient));
     },
+    // ---- odobratie / výmena surovín ----
+    get edIngredients() {
+      return [...new Set([this.edPizza, this.edHalf].filter(Boolean).flatMap((p) => p.ingredient_list || []))];
+    },
+    removalOf(ing) { return this.editor.item.removals.find((r) => r.ingredient === ing) || null; },
+    toggleRemoval(ing) {
+      const it = this.editor.item;
+      it.removals = this.removalOf(ing) ? it.removals.filter((r) => r.ingredient !== ing)
+        : [...it.removals, { ingredient: ing, replacement_id: null }];
+    },
+    setReplacement(ing, value) {
+      const r = this.removalOf(ing);
+      if (r) r.replacement_id = value ? Number(value) : null;
+    },
+    replacementChoices(ing) {
+      return this.menu.extras.filter((e) => e.category === "standard" && e.available && e.name.toLowerCase() !== ing.toLowerCase());
+    },
+    modText(m) { return m.kind === "removal" ? removalLabel(m.name, m.replacement).toUpperCase() : m.name + (m.included ? " (v cene)" : ""); },
     get extraGroups() {
       return ["standard", "premium", "dressing"].map((cat) => ({
         cat, label: CATEGORY_LABELS[cat], items: this.menu.extras.filter((e) => e.category === cat),
@@ -236,7 +257,7 @@ document.addEventListener("alpine:init", () => {
       this.result = {
         payload: this.payload,
         lines: p.items.map((i) => ({ title: i.title, qty: i.qty, total: i.line_total_cents,
-          mods: i.mods.filter((m) => m.code !== HALF_CODE).map((m) => m.name + (m.included ? " (v cene)" : "")) })),
+          mods: i.mods.filter((m) => m.code !== HALF_CODE).map((m) => this.modText(m)) })),
         subtotal: p.subtotal_cents, fee: p.delivery_fee_cents, total: p.total_cents,
         when: this.form.timeMode === "time" ? `na ${this.form.time}` : `čo najskôr (~${this.est.minutes} min, okolo ${this.asapAt})`,
       };

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.models import DeliveryZone, Extra, Pizza, Surcharge
 from app.models.menu import ALLERGENS
+from app.services.pricing import ingredient_list
 
 # nastavenia, ktoré smie vidieť verejnosť (web) – nič iné z tabuľky settings sa nezverejní
 PUBLIC_SETTINGS = ("telefon", "otvaracie_hodiny", "zakladna_priprava_min", "kapacita_pece",
@@ -15,6 +16,7 @@ def menu_payload(db: Session) -> dict:
     return {
         "pizzas": [{
             "id": p.id, "number": p.number, "name": p.name, "ingredients": p.ingredients,
+            "ingredient_list": ingredient_list(p.ingredients),  # čo sa dá odobrať / vymeniť
             "weight_g": p.weight_g, "allergens": p.allergen_list, "price_cents": p.price_cents,
             "base": p.base, "included_extras": p.included_extras, "can_fold": p.can_fold,
             "available": p.available, "image": p.image,

@@ -7,6 +7,17 @@ from pydantic import BaseModel, Field, field_validator
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
+class RemovalIn(BaseModel):
+    """Odobratá surovina zo zloženia, voliteľne nahradená štandardnou prílohou (bez príplatku)."""
+    ingredient: str = Field(..., min_length=1, max_length=100)
+    replacement_id: int | None = None
+
+    @field_validator("ingredient")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        return v.strip()
+
+
 class ItemIn(BaseModel):
     pizza_id: int
     half_pizza_id: int | None = None
@@ -15,6 +26,7 @@ class ItemIn(BaseModel):
     surcharge_codes: list[str] = Field(default_factory=list, max_length=10)
     folded: bool = False
     note: str = Field("", max_length=300)
+    removals: list[RemovalIn] = Field(default_factory=list, max_length=30)
 
 
 class OrderIn(BaseModel):

@@ -164,8 +164,8 @@ async def price_preview(request: Request, db: Session = Depends(get_db)):
         "items": [{
             "title": p.title, "qty": p.qty, "unit_total_cents": p.unit_total_cents,
             "line_total_cents": p.line_total_cents,
-            "mods": [{"code": m.code, "name": m.name, "price_cents": m.price_cents, "included": m.included, "kind": m.kind}
-                     for m in p.mods],
+            "mods": [{"code": m.code, "name": m.name, "price_cents": m.price_cents, "included": m.included, "kind": m.kind,
+                      "replacement": m.replacement, "label": m.label} for m in p.mods],
         } for p in priced.items],
         "subtotal_cents": priced.subtotal_cents,
         "delivery_fee_cents": priced.delivery_fee_cents,

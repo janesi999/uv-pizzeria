@@ -85,6 +85,21 @@ def cases(db) -> list[dict]:
         {"pizza_id": p[1], "extra_ids": [99999]},                                     # chyba
         {"pizza_id": 99999},                                                          # chyba
         {"pizza_id": p[1], "note": "  bez cibule  "},
+        # odobratie / výmena surovín
+        {"pizza_id": p[3], "removals": [{"ingredient": "kukurica"}]},
+        {"pizza_id": p[3], "removals": [{"ingredient": "Kukurica", "replacement_id": e["Brokolica"]},
+                                        {"ingredient": "šunka", "replacement_id": e["Kukurica"]}]},
+        {"pizza_id": p[3], "removals": [{"ingredient": "  syr "}]},                    # medzery, veľké písmená
+        {"pizza_id": p[3], "removals": [{"ingredient": "cibuľa"}]},                    # chyba: nie je v zložení
+        {"pizza_id": p[3], "removals": [{"ingredient": "šunka"}, {"ingredient": "Šunka"}]},  # chyba: dvakrát
+        {"pizza_id": p[3], "removals": [{"ingredient": "šunka", "replacement_id": premium}]},   # chyba: prémiová
+        {"pizza_id": p[3], "removals": [{"ingredient": "šunka", "replacement_id": dressing}]},  # chyba: dresing
+        {"pizza_id": p[3], "removals": [{"ingredient": "šunka", "replacement_id": e["Ananás"]}]},  # vypredaná
+        {"pizza_id": p[3], "removals": [{"ingredient": "šunka", "replacement_id": e["Šunka"]}]},   # rovnaká
+        {"pizza_id": p[3], "removals": [{"ingredient": "šunka", "replacement_id": 99999}]},
+        {"pizza_id": p[21], "extra_ids": std, "removals": [{"ingredient": "syr", "replacement_id": e["Šunka"]}]},
+        {"pizza_id": p[21], "removals": [{"ingredient": "3 prílohy podľa vlastného výberu"}]},  # nie je surovina
+        {"pizza_id": p[1], "half_pizza_id": p[2], "removals": [{"ingredient": "jalapeño"}]},   # z druhej polovice
     ]
 
 
@@ -94,7 +109,7 @@ def py_item(db, case):
     except PricingError as e:
         return {"error": str(e)}
     return {"base": it.base_cents, "unit": it.unit_total_cents, "line": it.line_total_cents, "title": it.title,
-            "note": it.note, "mods": [[m.kind, m.code, m.name, m.price_cents, m.included] for m in it.mods]}
+            "note": it.note, "mods": [[m.kind, m.code, m.name, m.price_cents, m.included, m.replacement] for m in it.mods]}
 
 
 JS_ITEMS = """
@@ -106,7 +121,7 @@ const items = cases.map((c) => {
   try {
     const it = priceItem(cat, c);
     return { base: it.base_cents, unit: it.unit_total_cents, line: it.line_total_cents, title: it.title, note: it.note,
-             mods: it.mods.map((m) => [m.kind, m.code, m.name, m.price_cents, m.included]) };
+             mods: it.mods.map((m) => [m.kind, m.code, m.name, m.price_cents, m.included, m.replacement]) };
   } catch (e) { return { error: e.message }; }
 });
 const ords = orders.map(([its, type, zone]) => {

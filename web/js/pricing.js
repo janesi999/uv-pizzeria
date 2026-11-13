@@ -6,6 +6,10 @@
 export const HALF_CODE = "pol_na_pol";
 export const CREAM_CODE = "smotanovy_zaklad";
 export const DOUGH_CODES = ["spalda", "bezlepkove"];
+export const REMOVAL_KIND = "removal";
+
+// „bez X“ / „X → Y“
+export const removalLabel = (ingredient, replacement) => (replacement ? `${ingredient} → ${replacement}` : `bez ${ingredient}`);
 
 export class PricingError extends Error {}
 
@@ -40,9 +44,10 @@ function surchargeOf(cat, code) {
   return s;
 }
 
-const smod = (s) => ({ kind: "surcharge", ref_id: s.id, code: s.code, name: s.name, price_cents: s.price_cents, included: false });
+const smod = (s) => ({ kind: "surcharge", ref_id: s.id, code: s.code, name: s.name, price_cents: s.price_cents, included: false, replacement: null });
 
-// item: {pizza_id, half_pizza_id?, qty, extra_ids[], surcharge_codes[], folded, note}
+// item: {pizza_id, half_pizza_id?, qty, extra_ids[], surcharge_codes[], folded, note, removals[{ingredient, replacement_id}]}
+// Suroviny na odobratie berie z pizza.ingredient_list (vyrába ho server – app/services/pricing.py: ingredient_list).
 export function priceItem(cat, item) {
   const pizza = pizzaOf(cat, item.pizza_id);
   let half = null;
@@ -81,7 +86,29 @@ export function priceItem(cat, item) {
       .slice(0, freeSlots);
   }
   extras.forEach((e, i) => mods.push({ kind: "extra", ref_id: e.id, code: e.category, name: e.name,
-    price_cents: e.price_cents, included: freeIdx.includes(i) }));
+    price_cents: e.price_cents, included: freeIdx.includes(i), replacement: null }));
+
+  // odobratie / výmena surovín – bez príplatku, mimo príloh v cene
+  const allowed = [...new Set(halves.flatMap((p) => p.ingredient_list || []))];
+  const byKey = new Map(allowed.map((a) => [a.toLowerCase(), a]));
+  const seen = new Set();
+  for (const r of item.removals || []) {
+    const ing = (r.ingredient || "").trim();
+    const name = byKey.get(ing.toLowerCase());
+    if (name === undefined) throw new PricingError(`${ing} nie je v zložení pizze`);
+    if (seen.has(name.toLowerCase())) throw new PricingError(`Surovina ${name} je odobratá dvakrát`);
+    seen.add(name.toLowerCase());
+    let repl = null;
+    if (r.replacement_id != null) {
+      repl = cat.extras.get(r.replacement_id);
+      if (!repl) throw new PricingError("Neznáma príloha");
+      if (!repl.available) throw new PricingError(`Príloha ${repl.name} je vypredaná`);
+      if (repl.category !== "standard") throw new PricingError(`${repl.name} nemôže byť náhradou – nahradiť sa dá len štandardnou prílohou`);
+      if (repl.name.toLowerCase() === name.toLowerCase()) throw new PricingError(`Náhrada ${repl.name} je rovnaká ako odobratá surovina`);
+    }
+    mods.push({ kind: REMOVAL_KIND, ref_id: repl ? repl.id : null, code: repl ? "nahrada" : "bez", name, price_cents: 0,
+      included: false, replacement: repl ? repl.name : null });
+  }
 
   const qty = item.qty || 1;
   const unit = base + mods.filter((m) => !m.included).reduce((s, m) => s + m.price_cents, 0);

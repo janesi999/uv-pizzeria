@@ -5,6 +5,10 @@
    "number": 1,
    "name": "Margherita",
    "ingredients": "paradajkový základ, syr",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr"
+   ],
    "weight_g": 360,
    "allergens": [
     1,
@@ -22,6 +26,12 @@
    "number": 2,
    "name": "Calabrese",
    "ingredients": "paradajkový základ, syr, jalapeño, cesnak",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "jalapeño",
+    "cesnak"
+   ],
    "weight_g": 385,
    "allergens": [
     1,
@@ -39,6 +49,12 @@
    "number": 3,
    "name": "Prosciutto",
    "ingredients": "paradajkový základ, syr, šunka, kukurica",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "šunka",
+    "kukurica"
+   ],
    "weight_g": 470,
    "allergens": [
     1,
@@ -56,6 +72,11 @@
    "number": 4,
    "name": "Funghi",
    "ingredients": "paradajkový základ, syr, šampiňóny",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "šampiňóny"
+   ],
    "weight_g": 410,
    "allergens": [
     1,
@@ -73,6 +94,12 @@
    "number": 5,
    "name": "Prosciutto e Funghi",
    "ingredients": "paradajkový základ, syr, šunka, šampiňóny",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "šunka",
+    "šampiňóny"
+   ],
    "weight_g": 430,
    "allergens": [
     1,
@@ -90,6 +117,11 @@
    "number": 6,
    "name": "Salame",
    "ingredients": "paradajkový základ, syr, saláma",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "saláma"
+   ],
    "weight_g": 410,
    "allergens": [
     1,
@@ -107,6 +139,12 @@
    "number": 7,
    "name": "Exotica",
    "ingredients": "paradajkový základ, syr, šunka, ananás",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "šunka",
+    "ananás"
+   ],
    "weight_g": 460,
    "allergens": [
     1,
@@ -124,6 +162,13 @@
    "number": 8,
    "name": "Tuniak",
    "ingredients": "paradajkový základ, syr, tuniak, cibuľa, olivy",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "tuniak",
+    "cibuľa",
+    "olivy"
+   ],
    "weight_g": 470,
    "allergens": [
     1,
@@ -142,6 +187,13 @@
    "number": 9,
    "name": "Bruscetta",
    "ingredients": "paradajkový základ, syr, šunka, kukurica, šampiňóny",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "šunka",
+    "kukurica",
+    "šampiňóny"
+   ],
    "weight_g": 510,
    "allergens": [
     1,
@@ -159,6 +211,13 @@
    "number": 10,
    "name": "Sedliacka",
    "ingredients": "paradajkový základ, syr, klobása, saláma, cibuľa",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "klobása",
+    "saláma",
+    "cibuľa"
+   ],
    "weight_g": 500,
    "allergens": [
     1,
@@ -176,6 +235,11 @@
    "number": 11,
    "name": "Gorgonzola",
    "ingredients": "paradajkový základ, syr, Gorgonzola",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "Gorgonzola"
+   ],
    "weight_g": 420,
    "allergens": [
     1,
@@ -193,6 +257,12 @@
    "number": 12,
    "name": "Speck",
    "ingredients": "paradajkový základ, syr, slanina, olivy",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "slanina",
+    "olivy"
+   ],
    "weight_g": 450,
    "allergens": [
     1,
@@ -210,6 +280,12 @@
    "number": 13,
    "name": "Broccoli",
    "ingredients": "paradajkový základ, syr, brokolica, cherry paradajky",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "brokolica",
+    "cherry paradajky"
+   ],
    "weight_g": 450,
    "allergens": [
     1,
@@ -227,6 +303,14 @@
    "number": 14,
    "name": "Lucifero",
    "ingredients": "paradajkový základ, syr, pikantná saláma, jalapeño, cesnak, drvené chilli papričky",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "pikantná saláma",
+    "jalapeño",
+    "cesnak",
+    "drvené chilli papričky"
+   ],
    "weight_g": 440,
    "allergens": [
     1,
@@ -244,6 +328,15 @@
    "number": 15,
    "name": "Šupa",
    "ingredients": "paradajkový základ, syr, pikantná saláma, klobása, slanina, cibuľa, olivy",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "pikantná saláma",
+    "klobása",
+    "slanina",
+    "cibuľa",
+    "olivy"
+   ],
    "weight_g": 580,
    "allergens": [
     1,
@@ -261,6 +354,13 @@
    "number": 16,
    "name": "Quattro Formaggi",
    "ingredients": "paradajkový základ, syr, niva, encián, údený syr",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "niva",
+    "encián",
+    "údený syr"
+   ],
    "weight_g": 510,
    "allergens": [
     1,
@@ -278,6 +378,15 @@
    "number": 17,
    "name": "Quattro Stagioni",
    "ingredients": "paradajkový základ, syr, šunka, artičoky, šampiňóny, jalapeño, olivy",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "šunka",
+    "artičoky",
+    "šampiňóny",
+    "jalapeño",
+    "olivy"
+   ],
    "weight_g": 550,
    "allergens": [
     1,
@@ -295,6 +404,15 @@
    "number": 18,
    "name": "Šéfinko",
    "ingredients": "paradajkový základ, syr, saláma, cherry paradajky, rukola, cibuľa, cesnak",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "saláma",
+    "cherry paradajky",
+    "rukola",
+    "cibuľa",
+    "cesnak"
+   ],
    "weight_g": 490,
    "allergens": [
     1,
@@ -312,6 +430,14 @@
    "number": 19,
    "name": "Mexicana",
    "ingredients": "paradajkový základ, syr, kuracie prsia, fazuľa, chilli omáčka, mexická zmes",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "kuracie prsia",
+    "fazuľa",
+    "chilli omáčka",
+    "mexická zmes"
+   ],
    "weight_g": 480,
    "allergens": [
     1,
@@ -329,6 +455,13 @@
    "number": 20,
    "name": "Nestea pizza",
    "ingredients": "paradajkový základ, syr, bryndza, slanina, klobása",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "bryndza",
+    "slanina",
+    "klobása"
+   ],
    "weight_g": 525,
    "allergens": [
     1,
@@ -346,6 +479,10 @@
    "number": 21,
    "name": "UV Pizza",
    "ingredients": "paradajkový základ, syr, 3 prílohy podľa vlastného výberu",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr"
+   ],
    "weight_g": null,
    "allergens": [],
    "price_cents": 800,
@@ -360,6 +497,13 @@
    "number": 22,
    "name": "Furmanka",
    "ingredients": "smotanový základ, syr, kyslá kapusta, klobása, slanina",
+   "ingredient_list": [
+    "smotanový základ",
+    "syr",
+    "kyslá kapusta",
+    "klobása",
+    "slanina"
+   ],
    "weight_g": 490,
    "allergens": [
     1,
@@ -379,6 +523,13 @@
    "number": 23,
    "name": "Di Pollo",
    "ingredients": "paradajkový základ, syr, cherry paradajky, cibuľa, kuracie prsia",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "cherry paradajky",
+    "cibuľa",
+    "kuracie prsia"
+   ],
    "weight_g": 460,
    "allergens": [
     1,
@@ -396,6 +547,14 @@
    "number": 24,
    "name": "Salame con Uovo",
    "ingredients": "paradajkový základ, syr, saláma, vajce, cibuľa, oregano",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "saláma",
+    "vajce",
+    "cibuľa",
+    "oregano"
+   ],
    "weight_g": 450,
    "allergens": [
     1,
@@ -414,6 +573,13 @@
    "number": 25,
    "name": "Verdure con Uovo",
    "ingredients": "paradajkový základ, syr, paprika, cherry paradajky, vajce",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "paprika",
+    "cherry paradajky",
+    "vajce"
+   ],
    "weight_g": 450,
    "allergens": [
     1,
@@ -432,6 +598,13 @@
    "number": 26,
    "name": "Spinaci pizza",
    "ingredients": "smotanový základ, syr, špenát, vajce, slanina",
+   "ingredient_list": [
+    "smotanový základ",
+    "syr",
+    "špenát",
+    "vajce",
+    "slanina"
+   ],
    "weight_g": 440,
    "allergens": [
     1,
@@ -450,6 +623,13 @@
    "number": 27,
    "name": "Napolitána",
    "ingredients": "paradajkový základ, čerstvá mozzarella, Grana Padano, bazalka, olivový olej",
+   "ingredient_list": [
+    "paradajkový základ",
+    "čerstvá mozzarella",
+    "Grana Padano",
+    "bazalka",
+    "olivový olej"
+   ],
    "weight_g": 380,
    "allergens": [
     1,
@@ -467,6 +647,12 @@
    "number": 28,
    "name": "Plody mora",
    "ingredients": "paradajkový základ, syr, plody mora, čierne olivy",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "plody mora",
+    "čierne olivy"
+   ],
    "weight_g": 440,
    "allergens": [
     1,
@@ -487,6 +673,12 @@
    "number": 29,
    "name": "Kreveta",
    "ingredients": "paradajkový základ, syr, krevety, krabie tyčinky",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "krevety",
+    "krabie tyčinky"
+   ],
    "weight_g": 440,
    "allergens": [
     1,
@@ -507,6 +699,16 @@
    "number": 30,
    "name": "Deliziosa pizza",
    "ingredients": "paradajkový základ, syr, niva, údený syr, encián, slanina, kukurica, bazalka",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "niva",
+    "údený syr",
+    "encián",
+    "slanina",
+    "kukurica",
+    "bazalka"
+   ],
    "weight_g": 590,
    "allergens": [
     1,
@@ -524,6 +726,14 @@
    "number": 31,
    "name": "Sicília pizza",
    "ingredients": "paradajkový základ, syr, prosciutto, sušené paradajky, Grana Padano, rukola",
+   "ingredient_list": [
+    "paradajkový základ",
+    "syr",
+    "prosciutto",
+    "sušené paradajky",
+    "Grana Padano",
+    "rukola"
+   ],
    "weight_g": 460,
    "allergens": [
     1,
@@ -998,5 +1208,5 @@
   "cas_pecenia_min": 8,
   "manualne_navysenie_min": 0
  },
- "generated_at": "2026-11-13T18:31+01:00"
+ "generated_at": "2026-11-13T23:00+01:00"
 }

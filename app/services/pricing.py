@@ -8,6 +8,8 @@ Pravidlá:
 - smotanový základ len pri pizzi s paradajkovým základom (pri pol na pol stačí jedna polovica)
 - špaldové a bezlepkové cesto sa vylučujú
 - prekladaná len pri pizzách s `can_fold`, bez príplatku, nie pri pol na pol
+- odobratie suroviny zo zloženia a voliteľná výmena za ŠTANDARDNÚ prílohu: bez príplatku, bez limitu;
+  prémiová príloha ani dresing náhradou byť nemôžu; náhrada sa nepočíta do príloh v cene (UV Pizza)
 """
 from dataclasses import dataclass, field
 
@@ -19,6 +21,13 @@ from app.schemas import ItemIn
 HALF_CODE = "pol_na_pol"
 CREAM_CODE = "smotanovy_zaklad"
 DOUGH_CODES = ("spalda", "bezlepkove")
+REMOVAL_KIND = "removal"
+
+
+def ingredient_list(text: str | None) -> list[str]:
+    """Suroviny zo zloženia, ktoré sa dajú odobrať. „3 prílohy podľa vlastného výberu“ (UV Pizza) nie je surovina."""
+    parts = [x.strip() for x in (text or "").split(",")]
+    return [x for x in parts if x and not x[0].isdigit()]
 
 
 class PricingError(ValueError):
@@ -27,12 +36,21 @@ class PricingError(ValueError):
 
 @dataclass
 class PricedMod:
-    kind: str  # extra | surcharge
-    ref_id: int
-    code: str
-    name: str
+    kind: str  # extra | surcharge | removal
+    ref_id: int | None
+    code: str  # príplatok: kód; príloha: kategória; odobratie: „bez“ alebo „nahrada“
+    name: str  # pri odobratí názov suroviny
     price_cents: int
     included: bool = False
+    replacement: str | None = None  # odobratie: názov náhrady
+
+    @property
+    def label(self) -> str:
+        return removal_label(self.name, self.replacement) if self.kind == REMOVAL_KIND else self.name
+
+
+def removal_label(ingredient: str, replacement: str | None) -> str:
+    return f"{ingredient} → {replacement}" if replacement else f"bez {ingredient}"
 
 
 @dataclass
@@ -147,6 +165,31 @@ def price_item(cat: Catalog, item: ItemIn) -> PricedItem:
         free_ids = standard[:free_slots]
     for i, e in enumerate(extras):
         mods.append(PricedMod("extra", e.id, e.category, e.name, e.price_cents, included=i in free_ids))
+
+    # odobratie / výmena surovín – bez príplatku, mimo príloh v cene
+    allowed = list(dict.fromkeys(i for p in halves for i in ingredient_list(p.ingredients)))
+    by_key = {a.lower(): a for a in allowed}
+    seen: set[str] = set()
+    for r in item.removals:
+        name = by_key.get(r.ingredient.lower())
+        if name is None:
+            raise PricingError(f"{r.ingredient} nie je v zložení pizze")
+        if name.lower() in seen:
+            raise PricingError(f"Surovina {name} je odobratá dvakrát")
+        seen.add(name.lower())
+        repl = None
+        if r.replacement_id is not None:
+            repl = cat.extras.get(r.replacement_id)
+            if repl is None:
+                raise PricingError("Neznáma príloha")
+            if not repl.available:
+                raise PricingError(f"Príloha {repl.name} je vypredaná")
+            if repl.category != "standard":
+                raise PricingError(f"{repl.name} nemôže byť náhradou – nahradiť sa dá len štandardnou prílohou")
+            if repl.name.lower() == name.lower():
+                raise PricingError(f"Náhrada {repl.name} je rovnaká ako odobratá surovina")
+        mods.append(PricedMod(REMOVAL_KIND, repl.id if repl else None, "nahrada" if repl else "bez", name, 0,
+                              replacement=repl.name if repl else None))
 
     return PricedItem(pizza, half, item.qty, base, mods, item.folded, item.note.strip())
 

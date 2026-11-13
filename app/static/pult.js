@@ -71,7 +71,7 @@
 
   function addPizza(p) {
     const item = { key: nextKey++, pizza_id: p.id, half_pizza_id: null, qty: 1,
-                   extra_ids: [], surcharge_codes: [], folded: false, note: "" };
+                   extra_ids: [], surcharge_codes: [], folded: false, note: "", removals: [] };
     state.items.push(item);
     // UV Pizza (prílohy v cene) – rovno otvor úpravu
     if (p.included_extras) openEditor(item); else changed();
@@ -90,7 +90,8 @@
     const q = quote && quote.items && quote.items[idx];
     if (q) {
       return q.mods.filter((m) => m.code !== "pol_na_pol")
-        .map((m) => (m.kind === "extra" ? "+ " : "") + m.name + (m.included ? " (v cene)" : ""));
+        .map((m) => m.kind === "removal" ? m.label.toUpperCase()
+          : (m.kind === "extra" ? "+ " : "") + m.name + (m.included ? " (v cene)" : ""));
     }
     return [];
   }
@@ -150,6 +151,9 @@
     const creamAllowed = halves.some((x) => x.base === "paradajkovy");
     if (!creamAllowed) item.surcharge_codes = item.surcharge_codes.filter((c) => c !== "smotanovy_zaklad");
     if (half || !p.can_fold) item.folded = false;
+    // suroviny oboch polovíc; odobratia, ktoré po zmene polovice nedávajú zmysel, zahodíme
+    const ingredients = [...new Set(halves.flatMap((x) => x.ingredient_list || []))];
+    item.removals = (item.removals || []).filter((r) => ingredients.includes(r.ingredient));
     const rerender = () => { renderEditor(item); refresh(); };
     const has = (c) => item.surcharge_codes.includes(c);
     const toggleCode = (c, on) => {
@@ -209,6 +213,26 @@
         })));
     });
 
+    const removalOf = (ing) => item.removals.find((r) => r.ingredient === ing);
+    const replacements = menu.extras.filter((e) => e.category === "standard" && e.available)
+      .sort((x, y) => x.name.localeCompare(y.name, "sk"));
+    const ingredientRows = ingredients.length ? h("div", { class: "field" },
+      h("label", {}, "Zloženie – odobrať alebo nahradiť (bez príplatku)"),
+      h("div", { class: "ingredients" }, ingredients.map((ing) => {
+        const r = removalOf(ing);
+        return h("div", { class: "ing" + (r ? " removed" : "") },
+          h("span", { class: "ing-name" }, ing),
+          r ? h("select", { "aria-label": `Náhrada za ${ing}`, onchange: (e) => {
+                r.replacement_id = e.target.value ? Number(e.target.value) : null; rerender(); } },
+              h("option", { value: "" }, "bez náhrady"),
+              replacements.filter((e) => e.name.toLowerCase() !== ing.toLowerCase()).map((e) =>
+                h("option", { value: e.id, selected: e.id === r.replacement_id }, "→ " + e.name))) : null,
+          h("button", { type: "button", class: "btn sm" + (r ? "" : " danger"), onclick: () => {
+            item.removals = r ? item.removals.filter((x) => x !== r) : [...item.removals, { ingredient: ing, replacement_id: null }];
+            rerender();
+          } }, r ? "Vrátiť" : "Odobrať"));
+      }))) : null;
+
     const note = h("textarea", { rows: 2, placeholder: "napr. bez cibule, dobre prepečená…",
       oninput: debounce((e) => { item.note = e.target.value; refresh(); }, 300) });
     note.value = item.note;
@@ -220,6 +244,7 @@
         half ? h("div", { class: "help" }, "Cena: drahšia z dvoch pízz + príplatok pol na pol.") : null),
       h("div", { class: "field" }, h("label", {}, "Cesto"), dough),
       options,
+      ingredientRows,
       ...extras,
       h("div", { class: "field" }, h("label", {}, "Poznámka k pizzi"), note),
       h("div", { class: "ed-price", id: "ed-price" }, q ? `Cena za kus: ${eur(q.unit_total_cents)}` : ""));

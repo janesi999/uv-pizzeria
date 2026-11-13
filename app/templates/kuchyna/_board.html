@@ -37,6 +37,8 @@
           </div>
           {% set sur = i.mods|selectattr('kind', 'equalto', 'surcharge')|rejectattr('code', 'equalto', 'pol_na_pol')|list %}
           {% set ext = i.mods|selectattr('kind', 'equalto', 'extra')|list %}
+          {% set rms = i.mods|selectattr('is_removal')|list %}
+          {% if rms %}<div class="rms">{% for m in rms %}<span class="rm">{{ m.label }}</span>{% endfor %}</div>{% endif %}
           {% if sur or i.folded or i.half_pizza_name %}
           <div class="chg">
             {% if i.half_pizza_name %}<span class="chip">POL NA POL</span>{% endif %}

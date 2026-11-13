@@ -147,8 +147,20 @@ class OrderItemMod(Base):
     name: Mapped[str] = mapped_column(String(100))
     price_cents: Mapped[int] = mapped_column(Integer)
     included: Mapped[bool] = mapped_column(Boolean, default=False)
+    # kind = „removal“: name = odobratá surovina, replacement_name = náhrada (alebo None = len „bez“)
+    replacement_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     item: Mapped[OrderItem] = relationship(back_populates="mods")
+
+    @property
+    def is_removal(self) -> bool:
+        return self.kind == "removal"
+
+    @property
+    def label(self) -> str:
+        if self.is_removal:
+            return f"{self.name} → {self.replacement_name}" if self.replacement_name else f"bez {self.name}"
+        return self.name
 
 
 class OrderEvent(Base):

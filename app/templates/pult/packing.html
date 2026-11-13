@@ -22,8 +22,12 @@
       {% endif %}
       {% if item.folded %}<div class="tag strong">prekladaná</div>{% endif %}
     </div>
-    {% set changes = item.mods|rejectattr('code', 'in', ['pol_na_pol', 'dressing'])|list %}
-    {% set dressings = item.mods|selectattr('code', 'equalto', 'dressing')|list %}
+    {% set removals = item.mods|selectattr('is_removal')|list %}
+    {% set changes = item.mods|rejectattr('is_removal')|rejectattr('code', 'in', ['pol_na_pol', 'dressing'])|list %}
+    {% set dressings = item.mods|rejectattr('is_removal')|selectattr('code', 'equalto', 'dressing')|list %}
+    {% if removals %}
+      <ul class="box-removals">{% for m in removals %}<li>{{ m.label }}</li>{% endfor %}</ul>
+    {% endif %}
     {% if changes %}
       <ul class="box-mods">{% for m in changes %}<li>{{ '+ ' if m.kind == 'extra' }}{{ m.name }}</li>{% endfor %}</ul>
     {% endif %}

@@ -224,6 +224,31 @@
             </label>
           </div>
 
+          <!-- zloženie: odobrať / nahradiť -->
+          <div x-show="edIngredients.length">
+            <p class="font-bold mb-0.5">Zloženie</p>
+            <p class="text-xs text-stone-500 mb-1.5">Surovinu môžete odobrať alebo nahradiť inou prílohou – bez príplatku.</p>
+            <ul class="grid gap-1.5">
+              <template x-for="ing in edIngredients" :key="ing">
+                <li class="rounded-xl border px-3 py-2" :class="removalOf(ing) ? 'border-brand bg-brand-soft' : 'border-stone-200'">
+                  <div class="flex items-center gap-2">
+                    <span class="flex-1" :class="removalOf(ing) && 'line-through text-brand font-semibold'" x-text="ing"></span>
+                    <button type="button" @click="toggleRemoval(ing)" class="rounded-full border px-3 py-1 text-xs font-semibold"
+                            :class="removalOf(ing) ? 'border-stone-400 bg-white' : 'border-stone-300'"
+                            x-text="removalOf(ing) ? 'Vrátiť' : 'Odobrať'"></button>
+                  </div>
+                  <select x-show="removalOf(ing)" @change="setReplacement(ing, $event.target.value)"
+                          class="mt-2 w-full rounded-lg border border-stone-300 px-2 py-1.5 bg-white" :aria-label="'Náhrada za ' + ing">
+                    <option value="" :selected="!removalOf(ing)?.replacement_id">Bez náhrady</option>
+                    <template x-for="e in replacementChoices(ing)" :key="e.id">
+                      <option :value="e.id" :selected="removalOf(ing)?.replacement_id === e.id" x-text="'Nahradiť za: ' + e.name"></option>
+                    </template>
+                  </select>
+                </li>
+              </template>
+            </ul>
+          </div>
+
           <!-- prílohy -->
           <template x-for="g in extraGroups" :key="g.cat">
             <div>
@@ -285,7 +310,7 @@
           <li class="flex gap-3" x-data="{ l: null }" x-effect="l = line(it)">
             <div class="flex-1 min-w-0">
               <button type="button" class="font-semibold text-left hover:underline" @click="cartOpen = false; openEditor(cat.pizzas.get(it.pizza_id), it)" x-text="l?.title"></button>
-              <p class="text-stone-500 text-xs" x-text="(l?.mods || []).filter(m => m.code !== 'pol_na_pol').map(m => m.name + (m.included ? ' (v cene)' : '')).concat(it.folded ? ['prekladaná'] : []).join(', ')"></p>
+              <p class="text-stone-500 text-xs" x-text="(l?.mods || []).filter(m => m.code !== 'pol_na_pol').map(m => modText(m)).concat(it.folded ? ['prekladaná'] : []).join(', ')"></p>
               <p x-show="it.note" class="text-stone-500 text-xs italic" x-text="'„' + it.note + '“'"></p>
               <p x-show="l?.error" class="text-brand text-xs font-semibold" x-text="l?.error"></p>
             </div>

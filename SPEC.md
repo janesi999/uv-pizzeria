@@ -88,6 +88,7 @@ Pravidlá:
 - **Príplatky:** pol na pol +0,50 €, špaldové cesto +2,50 €, bezlepkové +2,50 €, plnené kraje +2,50 €, smotanový základ +0,70 € (len pri pizzách s paradajkovým základom).
 - **Pol na pol:** cena = drahšia z dvoch pízz + 0,50 €. *(overiť s majiteľom)*
 - **Bruscetta (č. 9):** na vyžiadanie prekladaná, bez príplatku.
+- **Odobratie a výmena surovín:** pri pizzi sa dá odobrať ľubovoľná surovina zo zloženia (napr. „bez cibule“) a voliteľne ju nahradiť inou **štandardnou** prílohou. Odobratie aj výmena sú **bez príplatku**, cena pizze sa nemení. Počet výmen nie je obmedzený. Prémiovou prílohou ani dresingom sa nahradiť nedá (tie sa dajú len pridať a zaplatiť). Náhrada sa nezapočítava do 3 príloh v cene pri UV Pizze. V kuchyni a pri balení sa zobrazí ako „bez X“ / „X → Y“.
 
 ## 6. Dátový model
 

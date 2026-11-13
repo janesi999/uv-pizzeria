@@ -10,7 +10,11 @@
       {% if item.folded %}<span class="tag strong">prekladaná</span>{% endif %}
       {% if show_prices %}<span class="price">{{ item.line_total_cents|eur }}</span>{% endif %}
     </div>
-    {% set mods = item.mods|rejectattr('code', 'equalto', 'pol_na_pol')|list %}
+    {% set removals = item.mods|selectattr('is_removal')|list %}
+    {% if removals %}
+      <div class="removals">{% for m in removals %}<span class="rm">{{ m.label }}</span>{% endfor %}</div>
+    {% endif %}
+    {% set mods = item.mods|rejectattr('code', 'equalto', 'pol_na_pol')|rejectattr('is_removal')|list %}
     {% if mods %}
       <div class="mods">
         {% for m in mods %}<span class="mod {{ m.kind }} {{ m.code }}">{{ '+ ' if m.kind == 'extra' }}{{ m.name }}{% if m.included %} (v cene){% elif show_prices %} {{ m.price_cents|eur }}{% endif %}</span>{% endfor %}
