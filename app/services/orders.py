@@ -56,10 +56,11 @@ def next_statuses(order: Order) -> list[str]:
     return table.get(s, [])
 
 
-def change_status(db: Session, order: Order, to: str, user_name: str | None = None) -> None:
+def change_status(db: Session, order: Order, to: str, user_name: str | None = None,
+                  user_id: int | None = None) -> None:
     if to not in next_statuses(order):
         raise OrderError(f"Zmena stavu {order.status} → {to} nie je povolená")
-    order.events.append(OrderEvent(from_status=order.status, to_status=to, user_name=user_name))
+    order.events.append(OrderEvent(from_status=order.status, to_status=to, user_id=user_id, user_name=user_name))
     order.status = to
     order.updated_at = now_utc()
 
@@ -106,7 +107,8 @@ def quote(db: Session, data: OrderIn) -> PricedOrder:
     return price_order(db, data.items, data.type, data.zone_id if data.type == "rozvoz" else None)
 
 
-def create_order(db: Session, data: OrderIn, created_by: str | None = None) -> Order:
+def create_order(db: Session, data: OrderIn, created_by: str | None = None,
+                 user_id: int | None = None) -> Order:
     errors = validate(data)
     if errors:
         raise OrderError("; ".join(errors.values()))
@@ -159,7 +161,7 @@ def create_order(db: Session, data: OrderIn, created_by: str | None = None) -> O
             mods=[OrderItemMod(kind=m.kind, ref_id=m.ref_id, code=m.code, name=m.name,
                                price_cents=m.price_cents, included=m.included) for m in pi.mods],
         ))
-    order.events.append(OrderEvent(from_status=None, to_status=status, user_name=created_by))
+    order.events.append(OrderEvent(from_status=None, to_status=status, user_id=user_id, user_name=created_by))
     db.add(order)
     db.commit()
     return order

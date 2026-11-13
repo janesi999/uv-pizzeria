@@ -69,3 +69,5 @@ label.check.small { font-size: .9rem; font-weight: 400; }
 .actions { margin-top: 1rem; }
 .danger-zone { margin-top: 2rem; }
 table.hours input[type=time] { min-width: 7rem; }
+
+.push-right { margin-left: auto; }

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Prihlásenie · UV Pizzeria</title>
+  <link rel="stylesheet" href="/static/admin.css">
+  <link rel="stylesheet" href="/static/auth.css">
+{% include "_pwa_head.html" %}
+</head>
+<body class="auth">
+<main class="auth-main">
+  <h1>UV Pizzeria</h1>
+  <form method="post" action="/prihlasenie" id="login" autocomplete="off">
+    <input type="hidden" name="next" value="{{ next }}">
+    <fieldset class="users">
+      <legend>Kto sa prihlasuje?</legend>
+      {% for u in users %}
+      <label class="user-tile role-{{ u.role }}">
+        <input type="radio" name="user_id" value="{{ u.id }}" required {{ 'checked' if selected == u.id }}>
+        <span class="uname">{{ u.name }}</span>
+        <span class="urole">{{ roles[u.role] }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+
+    <div class="pinbox">
+      {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+      <label for="pin" class="pinlabel">PIN</label>
+      <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8"
+             autocomplete="off" required>
+      <div class="keypad" aria-hidden="true">
+        {% for k in ['1','2','3','4','5','6','7','8','9','⌫','0','OK'] %}
+        <button type="button" class="key {{ 'ok' if k == 'OK' else 'del' if k == '⌫' else '' }}" data-k="{{ k }}">{{ k }}</button>
+        {% endfor %}
+      </div>
+    </div>
+  </form>
+</main>
+<script>
+  const form = document.getElementById("login"), pin = document.getElementById("pin");
+  const pickUser = () => form.querySelector("input[name=user_id]:checked");
+  form.querySelectorAll("input[name=user_id]").forEach(r => r.addEventListener("change", () => {
+    pin.value = ""; document.body.classList.add("picked");
+  }));
+  if (pickUser()) document.body.classList.add("picked");
+  form.querySelector(".keypad").addEventListener("click", e => {
+    const k = e.target.closest("[data-k]")?.dataset.k;
+    if (!k) return;
+    if (k === "⌫") pin.value = pin.value.slice(0, -1);
+    else if (k === "OK") { if (pickUser() && pin.value) form.requestSubmit(); }
+    else if (pin.value.length < 8) pin.value += k;
+  });
+</script>
+</body>
+</html>

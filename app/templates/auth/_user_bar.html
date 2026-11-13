@@ -1,0 +1,7 @@
+{% set u = request.state.user if request.state._state.get('user') else none %}
+{% if u %}
+<form method="post" action="/odhlasenie" class="userbar">
+  <span class="who" title="{{ u.role }}">{{ u.name }}</span>
+  <button type="submit" class="btn sm">Odhlásiť</button>
+</form>
+{% endif %}

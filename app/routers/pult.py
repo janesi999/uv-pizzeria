@@ -11,10 +11,13 @@ from app.schemas import OrderIn
 from app.services import live
 from app.services import orders as order_svc
 from app.services.pricing import PricingError
+from app.models.user import User
 from app.templating import templates
+from app.web_auth import require
 from app.timeutil import local_day_bounds_utc, now_local
 
-router = APIRouter(prefix="/pult", tags=["pult"])
+PULT_ROLES = ("pult", "admin")
+router = APIRouter(prefix="/pult", tags=["pult"], dependencies=[Depends(require(*PULT_ROLES))])
 
 LABELS = {"types": ORDER_TYPES, "sources": SOURCES, "payments": PAYMENTS, "statuses": STATUSES}
 
@@ -82,11 +85,11 @@ def packing(order_id: str, request: Request, db: Session = Depends(get_db)):
 
 @router.post("/objednavka/{order_id}/stav", response_class=HTMLResponse)
 def set_status(order_id: str, request: Request, to: str = Form(...), view: str = Form("list"),
-               db: Session = Depends(get_db)):
+               db: Session = Depends(get_db), user: User = Depends(require(*PULT_ROLES))):
     """HTMX: zmena stavu. `view=list` vráti zoznam, `view=detail` presmeruje na detail."""
     order = _load(db, order_id)
     try:
-        order_svc.change_status(db, order, to, user_name="pult")
+        order_svc.change_status(db, order, to, user_name=user.name, user_id=user.id)
         db.commit()
     except order_svc.OrderError as e:
         db.rollback()
@@ -144,7 +147,7 @@ async def price_preview(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/api/objednavky")
-async def create(request: Request, db: Session = Depends(get_db)):
+async def create(request: Request, db: Session = Depends(get_db), user: User = Depends(require(*PULT_ROLES))):
     try:
         data = OrderIn.model_validate(await request.json())
     except ValidationError as e:
@@ -156,7 +159,7 @@ async def create(request: Request, db: Session = Depends(get_db)):
         return JSONResponse({"ok": False, "errors": list(field_errors.values()), "fields": field_errors},
                             status_code=422)
     try:
-        order = order_svc.create_order(db, data)
+        order = order_svc.create_order(db, data, created_by=user.name, user_id=user.id)
     except order_svc.OrderError as e:
         return JSONResponse({"ok": False, "errors": [str(e)]}, status_code=422)
     live.order_changed(order, "created")

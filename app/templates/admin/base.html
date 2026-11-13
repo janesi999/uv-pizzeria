@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Admin{% endblock %} · UV Pizzeria</title>
   <link rel="stylesheet" href="/static/admin.css">
+  <link rel="stylesheet" href="/static/auth.css">
   <script src="/static/htmx.min.js" defer></script>
+{% include "_pwa_head.html" %}
 </head>
 <body>
   <header class="topbar">
@@ -15,6 +17,8 @@
         <a href="/admin/{{ slug }}" {% if slug == active %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
+    <span class="push-right"></span>
+    {% include "auth/_user_bar.html" %}
   </header>
   <main>
     {% block content %}{% endblock %}

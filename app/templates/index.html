@@ -19,6 +19,7 @@
     <dt>SQLite journal mode</dt><dd>{{ info.database.journal_mode }}</dd>
     <dt>Verzia databázy (Alembic)</dt><dd>{{ info.database.alembic_revision or "— migrácie neboli spustené" }}</dd>
   </dl>
+  {% if local %}<p><a href="/start"><strong>Prihlásiť sa →</strong></a></p>{% endif %}
   <p>{% if local %}<a href="/pult"><strong>Pult – objednávky</strong></a> · <a href="/kuchyna"><strong>Kuchyňa</strong></a> · <a href="/admin"><strong>Admin – menu a nastavenia</strong></a> · {% endif %}<a href="/api/menu">/api/menu</a> · <a href="/docs">API dokumentácia</a> · <a href="/health">/health</a></p>
 </body>
 </html>

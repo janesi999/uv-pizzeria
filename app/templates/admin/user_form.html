@@ -1,0 +1,39 @@
+{% extends "admin/base.html" %}
+{% block title %}Používateľ{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>{{ 'Upraviť používateľa' if u else 'Pridať používateľa' }}</h1>
+  <a class="btn" href="/admin/pouzivatelia">← Späť</a>
+</div>
+{% if errors._ %}<p class="alert">{{ errors._ }}</p>{% endif %}
+<form method="post" action="/admin/pouzivatelia/{{ u.id if u else 'nova' }}" class="card form" autocomplete="off">
+  <div class="field {{ 'has-error' if errors.name }}">
+    <label for="f-name">Meno *</label>
+    <input id="f-name" name="name" value="{{ values.name or '' }}" required>
+    {% if errors.name %}<div class="error">{{ errors.name }}</div>{% endif %}
+  </div>
+  <div class="field {{ 'has-error' if errors.role }}">
+    <label for="f-role">Rola *</label>
+    <select id="f-role" name="role">
+      {% for val, lab in roles.items() %}<option value="{{ val }}" {{ 'selected' if values.role == val }}>{{ lab }}</option>{% endfor %}
+    </select>
+    {% if errors.role %}<div class="error">{{ errors.role }}</div>{% endif %}
+  </div>
+  {% if u %}
+  <div class="field">
+    <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if values.active }}> Aktívny (môže sa prihlásiť)</label>
+  </div>
+  {% endif %}
+  <div class="field {{ 'has-error' if errors.pin }}">
+    <label for="f-pin">{{ 'Nový PIN (nechaj prázdne, ak sa nemení)' if u else 'PIN (4–8 číslic) *' }}</label>
+    <input id="f-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" {{ 'required' if not u }}>
+    {% if errors.pin %}<div class="error">{{ errors.pin }}</div>{% endif %}
+  </div>
+  <div class="field {{ 'has-error' if errors.pin2 }}">
+    <label for="f-pin2">PIN znova</label>
+    <input id="f-pin2" name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password">
+    {% if errors.pin2 %}<div class="error">{{ errors.pin2 }}</div>{% endif %}
+  </div>
+  <button class="btn primary" type="submit">Uložiť</button>
+</form>
+{% endblock %}

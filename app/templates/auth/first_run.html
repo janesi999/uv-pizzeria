@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prvé spustenie · UV Pizzeria</title>
+  <link rel="stylesheet" href="/static/admin.css">
+  <link rel="stylesheet" href="/static/auth.css">
+{% include "_pwa_head.html" %}
+</head>
+<body class="auth">
+<main class="auth-main narrow">
+  <h1>Prvé spustenie</h1>
+  <p>V systéme ešte nie je žiadny používateľ. Vytvor účet <strong>administrátora</strong>.
+     Ďalších používateľov (pult, pekár) potom pridáš v Admine.</p>
+  <form method="post" action="/prvy-start" class="card form">
+    <div class="field {{ 'has-error' if errors.name }}">
+      <label for="name">Meno</label>
+      <input id="name" name="name" value="{{ values.name or '' }}" required autofocus>
+      {% if errors.name %}<div class="error">{{ errors.name }}</div>{% endif %}
+    </div>
+    <div class="field {{ 'has-error' if errors.pin }}">
+      <label for="pin">PIN (4–8 číslic)</label>
+      <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required>
+      {% if errors.pin %}<div class="error">{{ errors.pin }}</div>{% endif %}
+    </div>
+    <div class="field {{ 'has-error' if errors.pin2 }}">
+      <label for="pin2">PIN znova</label>
+      <input id="pin2" name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required>
+      {% if errors.pin2 %}<div class="error">{{ errors.pin2 }}</div>{% endif %}
+    </div>
+    <button class="btn primary" type="submit">Vytvoriť a prihlásiť</button>
+  </form>
+</main>
+</body>
+</html>

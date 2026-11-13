@@ -24,8 +24,12 @@ def db_url(tmp_path) -> str:
     return url
 
 
+PINS = {"admin": "1111", "pult": "2222", "pekar": "3333"}
+
+
 @pytest.fixture
-def client(db_url):
+def app_factory(db_url):
+    """Vytvorí aplikáciu nad testovacou DB a vráti funkciu na nového (neprihláseného) klienta."""
     engine = make_engine(db_url)
     TestSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
@@ -38,9 +42,57 @@ def client(db_url):
 
     app = create_app()
     app.dependency_overrides[get_db] = _get_db
-    with TestClient(app) as c:
-        yield c
+    clients = []
+
+    def new_client() -> TestClient:
+        c = TestClient(app)
+        c.__enter__()
+        clients.append(c)
+        return c
+
+    yield new_client
+    for c in clients:
+        c.__exit__(None, None, None)
     engine.dispose()
+
+
+def make_user(db_url, name, role, pin):
+    from app.services.auth import create_user
+    engine = make_engine(db_url)
+    with sessionmaker(bind=engine)() as s:
+        uid = create_user(s, name, role, pin).id
+        s.commit()
+    engine.dispose()
+    return uid
+
+
+def login_as(c: TestClient, user_id: int, pin: str) -> TestClient:
+    r = c.post("/prihlasenie", data={"user_id": user_id, "pin": pin}, follow_redirects=False)
+    assert r.status_code == 303, r.text
+    return c
+
+
+@pytest.fixture
+def users(db_url) -> dict[str, int]:
+    """Po jednom používateľovi každej roly: {rola: id}. PIN-y sú v PINS."""
+    return {role: make_user(db_url, role.capitalize(), role, pin) for role, pin in PINS.items()}
+
+
+@pytest.fixture
+def anon(app_factory):
+    return app_factory()
+
+
+@pytest.fixture
+def login(app_factory, users):
+    """login('pekar') → nový klient prihlásený danou rolou."""
+    return lambda role: login_as(app_factory(), users[role], PINS[role])
+
+
+@pytest.fixture
+def client(login):
+    """Prihlásený admin – vidí všetko (pre testy pultu, kuchyne a adminu)."""
+    return login("admin")
 
 
 @pytest.fixture

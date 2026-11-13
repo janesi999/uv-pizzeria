@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="/static/pult.css">
   <script src="/static/htmx.min.js" defer></script>
   <script src="/static/live.js" defer></script>
+{% include "_pwa_head.html" %}
+  <link rel="stylesheet" href="/static/auth.css">
   {% block head %}{% endblock %}
 </head>
 <body class="pult">
@@ -16,11 +18,14 @@
     <nav>
       <a href="/pult" {% if active == 'list' %}class="active"{% endif %}>Objednávky</a>
       <a href="/pult/nova" {% if active == 'new' %}class="active"{% endif %}>+ Nová objednávka</a>
+      {% if request.state.user and request.state.user.role == 'admin' %}
       <a href="/kuchyna">Kuchyňa</a>
       <a href="/admin">Admin</a>
+      {% endif %}
     </nav>
     <span class="live-status push-right" data-live-status data-state="connecting">● Pripájam…</span>
     <button type="button" class="btn sm" data-sound-toggle>🔕 Zapnúť zvuk</button>
+    {% include "auth/_user_bar.html" %}
   </header>
   <main class="{% block mainclass %}{% endblock %}">
     {% block content %}{% endblock %}

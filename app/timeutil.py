@@ -31,6 +31,11 @@ def local_day_bounds_utc(day: date) -> tuple[datetime, datetime]:
     return local_to_utc(start), local_to_utc(end)
 
 
+def dmhm(dt: datetime | None) -> str:
+    loc = to_local(dt)
+    return loc.strftime("%-d. %-m. %H:%M") if loc else ""
+
+
 def hhmm(dt: datetime | None) -> str:
     loc = to_local(dt)
     return loc.strftime("%H:%M") if loc else ""

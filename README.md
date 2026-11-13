@@ -19,6 +19,12 @@ alembic upgrade head        # vytvorí databázu data/uv_pizzeria.db
 python -m app.seed          # naplní menu z menu_seed.json
 ```
 
+Potom spusti server (nižšie) a otvor http://localhost:8000/prihlasenie – pri prvom spustení
+vytvoríš účet **admina** (meno + PIN). Ďalších používateľov pridáš v Admin → Používatelia.
+
+**`SECRET_KEY` v `.env` musí byť náhodný reťazec** – podpisuje prihlásenia. Vygeneruješ ho:
+`python -c "import secrets; print(secrets.token_urlsafe(32))"`. Jeho zmena odhlási všetky zariadenia.
+
 `python -m app.seed` je bezpečné spustiť opakovane – doplní len chýbajúce položky a
 zmeny urobené v admine nechá tak. `python -m app.seed --overwrite` vráti položky na hodnoty zo súboru.
 
@@ -30,6 +36,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 - http://localhost:8000 – úvodná stránka so stavom servera
+- http://localhost:8000/prihlasenie – prihlásenie (meno + PIN)
 - http://localhost:8000/pult – pult: objednávky, nová objednávka, balenie
 - http://localhost:8000/kuchyna – kuchyňa: tabuľa Rozvoz / Pizzeria, Pečie sa → Upečené
 - http://localhost:8000/admin – správa menu, zón a nastavení
@@ -43,6 +50,26 @@ Pult a kuchyňa sa aktualizujú okamžite cez WebSocket (`/ws`). Pri výpadku sp
 obnovujú každých 30 s a samy sa znova pripoja. Server musí bežať ako **jeden proces**
 (nepoužívať `--workers`), inak by sa zmeny nedostali ku všetkým tabletom.
 Zvuk na tablete treba po otvorení stránky raz zapnúť ťuknutím na „Zapnúť zvuk“ (obmedzenie iPadu/prehliadača).
+
+## Prihlásenie a roly
+
+| Rola | Vidí |
+|---|---|
+| Admin | všetko (pult, kuchyňa, admin, používatelia) |
+| Pult | pult – objednávky, nová objednávka, balenie |
+| Pekár | kuchyňa |
+
+- PIN má 4–8 číslic, ukladá sa len ako hash. Po 5 zlých pokusoch sa účet na 5 minút zamkne.
+- Prihlásenie platí 30 dní a pri používaní sa predlžuje (kuchynský tablet sa počas smeny neodhlási).
+- Zmena PIN-u alebo deaktivácia používateľa ho odhlási zo všetkých zariadení.
+- Musí zostať aspoň jeden aktívny admin.
+
+## Ikona na ploche iPadu (PWA)
+
+V Safari otvor `http://<IP-počítača>:8000/start` → tlačidlo Zdieľať → **Pridať na plochu**.
+Aplikácia sa potom otvára na celú obrazovku bez lišty prehliadača a pošle každého na jeho obrazovku.
+Na ploche sa treba prihlásiť zvlášť (iOS má pre ňu vlastné cookies).
+Ikony sa generujú skriptom `python tools/make_icons.py`.
 
 ## Testy
 

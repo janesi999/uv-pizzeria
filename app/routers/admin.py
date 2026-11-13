@@ -2,7 +2,7 @@
 
 Pizze, prílohy, príplatky a zóny majú rovnaký tvar (zoznam, formulár, zmazanie,
 prepínač dostupnosti), preto ich obsluhuje jedna sada generických route podľa
-konfigurácie v ENTITIES. Prihlásenie a roly pribudnú v Etape 4.
+konfigurácie v ENTITIES. Prístup len pre rolu admin.
 """
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -18,8 +18,9 @@ from app.models.menu import ALLERGENS, BASES, EXTRA_CATEGORIES
 from app.money import format_eur_input, parse_eur
 from app.services import settings as settings_svc
 from app.templating import templates
+from app.web_auth import require
 
-router = APIRouter(prefix="/admin", tags=["admin"])
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require("admin"))])
 
 
 # ---------- definícia polí formulárov ----------
@@ -106,7 +107,8 @@ ENTITIES: dict[str, Entity] = {
     ),
 }
 
-NAV = [(e.slug, e.title) for e in ENTITIES.values()] + [("nastavenia", "Nastavenia"), ("../pult", "→ Pult")]
+NAV = [(e.slug, e.title) for e in ENTITIES.values()] + [("pouzivatelia", "Používatelia"), ("nastavenia", "Nastavenia"),
+                                                     ("../pult", "→ Pult"), ("../kuchyna", "→ Kuchyňa")]
 
 
 def get_entity(slug: str) -> Entity:

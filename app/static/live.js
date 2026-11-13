@@ -114,7 +114,8 @@
       refreshAll();
       handlers.forEach(h => { try { h(msg); } catch (e) { console.error(e); } });
     };
-    ws.onclose = () => {
+    ws.onclose = ev => {
+      if (ev.code === 4401) { location.reload(); return; }  // odhlásený → stránka presmeruje na prihlásenie
       setStatus("offline");
       const delay = Math.min(30000, 1000 * 2 ** retry++);
       retryTimer = setTimeout(connect, delay);

@@ -6,12 +6,15 @@ from sqlalchemy.orm import Session, selectinload
 from app.db import get_db
 from app.models import Order, OrderItem
 from app.models.order import ORDER_TYPES, STATUSES
+from app.models.user import User
 from app.services import live
 from app.services import orders as order_svc
 from app.templating import templates
 from app.timeutil import now_utc
+from app.web_auth import require
 
-router = APIRouter(prefix="/kuchyna", tags=["kuchyna"])
+KITCHEN_ROLES = ("pekar", "admin")
+router = APIRouter(prefix="/kuchyna", tags=["kuchyna"], dependencies=[Depends(require(*KITCHEN_ROLES))])
 
 KITCHEN_STATUSES = ("caka_na_schvalenie", "prijata", "pecie_sa")
 # Kuchyňa smie len tieto kroky; rušenie, vydanie a rozvoz rieši pult.
@@ -58,7 +61,8 @@ def board_partial(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/objednavka/{order_id}/stav", response_class=HTMLResponse)
-def set_status(order_id: str, request: Request, to: str = Form(...), db: Session = Depends(get_db)):
+def set_status(order_id: str, request: Request, to: str = Form(...), db: Session = Depends(get_db),
+               user: User = Depends(require(*KITCHEN_ROLES))):
     order = db.get(Order, order_id)
     error = None
     if order is None:
@@ -67,7 +71,7 @@ def set_status(order_id: str, request: Request, to: str = Form(...), db: Session
         error = "Táto zmena sa robí na pulte"
     else:
         try:
-            order_svc.change_status(db, order, to, user_name="kuchyňa")
+            order_svc.change_status(db, order, to, user_name=user.name, user_id=user.id)
             db.commit()
             live.order_changed(order, "status")
         except order_svc.OrderError:

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/kuchyna.css">
   <script src="/static/htmx.min.js" defer></script>
   <script src="/static/live.js" defer></script>
+{% include "_pwa_head.html" %}
 </head>
 <body class="kuchyna">
   <header class="kbar">
@@ -14,7 +15,11 @@
     <span class="clock" id="clock"></span>
     <span class="live-status" data-live-status data-state="connecting">● Pripájam…</span>
     <button type="button" class="kbtn sound-off" data-sound-toggle>🔕 Zapnúť zvuk</button>
-    <a class="klink" href="/pult">Pult</a>
+    {% if request.state.user.role == 'admin' %}<a class="klink" href="/pult">Pult</a>{% endif %}
+    <form method="post" action="/odhlasenie" class="klogout">
+      <span>{{ request.state.user.name }}</span>
+      <button type="submit" class="kbtn">Odhlásiť</button>
+    </form>
   </header>
 
   <div id="board" hx-get="/kuchyna/tabula" hx-trigger="live-refresh, every 30s" hx-swap="innerHTML" data-live>

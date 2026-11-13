@@ -100,7 +100,7 @@ def test_kitchen_flow(client, seeded, zone):
     seeded.expire_all()
     o = seeded.get(Order, oid)
     assert o.status == "upecena"
-    assert [e.user_name for e in o.events][-2:] == ["kuchyňa", "kuchyňa"]
+    assert [e.user_name for e in o.events][-2:] == ["Admin", "Admin"]
 
 
 def test_kitchen_cannot_do_counter_actions(client, seeded, zone):
