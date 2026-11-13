@@ -1,0 +1,6 @@
+{% set on = item[ent.toggle_attr] %}
+<button type="button" class="toggle {{ 'on' if on else 'off' }}"
+        hx-post="/admin/{{ ent.slug }}/{{ item.id }}/prepnut" hx-swap="outerHTML"
+        title="Kliknutím prepneš">
+  {% if ent.toggle_attr == 'active' %}{{ 'aktívna' if on else 'neaktívna' }}{% else %}{{ 'dostupné' if on else 'vypredané' }}{% endif %}
+</button>

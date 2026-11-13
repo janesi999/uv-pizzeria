@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% block title %}Prílohy{% endblock %}
+{% block content %}
+{% include "admin/_list_head.html" %}
+{% set labels = {'standard': 'Štandardné', 'premium': 'Prémiové', 'dressing': 'Dresingy'} %}
+{% for cat, group in items|groupby('category') %}
+<h2>{{ labels.get(cat, cat) }}</h2>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Názov</th><th>Množstvo</th><th class="num">Cena</th><th>Stav</th></tr></thead>
+  <tbody>
+  {% for item in group|sort(attribute='name') %}
+    <tr class="{{ '' if item.available else 'muted' }}">
+      <td><a href="/admin/prilohy/{{ item.id }}">{{ item.name }}</a></td>
+      <td>{{ item.amount }}</td>
+      <td class="num">{{ item.price_cents|eur }}</td>
+      <td>{% include "admin/_toggle.html" %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">Zatiaľ žiadne prílohy.</p>
+{% endfor %}
+{% endblock %}

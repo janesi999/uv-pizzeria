@@ -1,0 +1,23 @@
+{% extends "admin/base.html" %}
+{% block title %}Zóny rozvozu{% endblock %}
+{% block content %}
+{% include "admin/_list_head.html" %}
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Názov</th><th class="num">Doprava</th><th class="num">Min. objednávka</th><th class="num">Čas rozvozu</th><th>Stav</th></tr></thead>
+  <tbody>
+  {% for item in items %}
+    <tr class="{{ '' if item.active else 'muted' }}">
+      <td><a href="/admin/zony/{{ item.id }}">{{ item.name }}</a></td>
+      <td class="num">{{ item.fee_cents|eur }}</td>
+      <td class="num">{{ item.min_order_cents|eur }}</td>
+      <td class="num">{{ item.delivery_minutes }} min</td>
+      <td>{% include "admin/_toggle.html" %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="empty">Zatiaľ žiadne zóny. Zóny ešte nie sú dohodnuté s majiteľom (SPEC 11) – pridaj ich tlačidlom vyššie.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

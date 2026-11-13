@@ -16,7 +16,11 @@ source .venv/bin/activate
 pip install -e '.[dev]'
 cp .env.example .env        # a uprav SECRET_KEY
 alembic upgrade head        # vytvorí databázu data/uv_pizzeria.db
+python -m app.seed          # naplní menu z menu_seed.json
 ```
+
+`python -m app.seed` je bezpečné spustiť opakovane – doplní len chýbajúce položky a
+zmeny urobené v admine nechá tak. `python -m app.seed --overwrite` vráti položky na hodnoty zo súboru.
 
 ## Spustenie
 
@@ -26,6 +30,8 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 - http://localhost:8000 – úvodná stránka so stavom servera
+- http://localhost:8000/admin – správa menu, zón a nastavení
+- http://localhost:8000/api/menu – menu v JSON
 - http://localhost:8000/health – stav v JSON (režim, WAL, verzia DB)
 - http://localhost:8000/docs – API dokumentácia
 
@@ -51,7 +57,12 @@ app/
   config.py      nastavenia z .env
   db.py          SQLAlchemy engine (SQLite vo WAL režime), session
   main.py        FastAPI aplikácia
+  money.py       ceny (centy <-> „8,50 €“)
+  seed.py        import menu_seed.json
   models/        databázové modely
+  routers/       admin (HTML) a api (JSON)
+  services/      prevádzkové nastavenia
+  static/        CSS, htmx (lokálne – funguje bez internetu)
   templates/     Jinja2 šablóny
 alembic/         migrácie
 tests/           pytest

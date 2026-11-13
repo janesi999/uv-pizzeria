@@ -1,0 +1,48 @@
+{% extends "admin/base.html" %}
+{% block title %}Nastavenia{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Nastavenia</h1></div>
+{% if saved %}<p class="notice">Nastavenia uložené.</p>{% endif %}
+{% if errors %}<p class="alert">Oprav zvýraznené polia.</p>{% endif %}
+<form method="post" action="/admin/nastavenia">
+  {% set groups = [] %}
+  {% for d in defs %}{% if d.group not in groups %}{% set _ = groups.append(d.group) %}{% endif %}{% endfor %}
+  {% for group in groups %}
+  <section class="card form">
+    <h2>{{ group }}</h2>
+    {% for d in defs if d.group == group %}
+      {% if d.type == 'hours' %}
+        <table class="hours">
+          <thead><tr><th>Deň</th><th>Otvára</th><th>Zatvára</th><th>Zatvorené</th></tr></thead>
+          <tbody>
+          {% for day, label in days %}
+            {% set h = values[d.key].get(day, {}) %}
+            <tr class="{{ 'has-error' if errors[d.key ~ '.' ~ day] }}">
+              <td>{{ label }}</td>
+              <td><input type="time" name="{{ d.key }}.{{ day }}.open" value="{{ h.open }}"></td>
+              <td><input type="time" name="{{ d.key }}.{{ day }}.close" value="{{ h.close }}"></td>
+              <td><input type="checkbox" name="{{ d.key }}.{{ day }}.closed" value="1" {{ 'checked' if h.closed }}></td>
+            </tr>
+            {% if errors[d.key ~ '.' ~ day] %}<tr><td colspan="4" class="error">{{ errors[d.key ~ '.' ~ day] }}</td></tr>{% endif %}
+          {% endfor %}
+          </tbody>
+        </table>
+        <div class="help">Otváracie hodiny ešte nie sú potvrdené majiteľom – predvolené 11:00–22:00 sú len zástupné.</div>
+      {% else %}
+      <div class="field {{ 'has-error' if errors[d.key] }}">
+        {% if d.type == 'bool' %}
+          <label class="check"><input type="checkbox" name="{{ d.key }}" value="1" {{ 'checked' if values[d.key] }}> {{ d.label }}</label>
+        {% else %}
+          <label for="s-{{ d.key }}">{{ d.label }}</label>
+          <input id="s-{{ d.key }}" name="{{ d.key }}" value="{{ values[d.key] }}" {% if d.type == 'int' %}inputmode="numeric"{% endif %}>
+        {% endif %}
+        {% if errors[d.key] %}<div class="error">{{ errors[d.key] }}</div>{% endif %}
+        {% if d.help %}<div class="help">{{ d.help }}</div>{% endif %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <div class="actions"><button type="submit" class="btn primary">Uložiť nastavenia</button></div>
+</form>
+{% endblock %}

@@ -2,19 +2,24 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
+from app.config import AppMode, get_settings
 from app.db import get_db
-
-TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
+from app.routers import admin, api
+from app.templating import templates
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="UV Pizzeria", debug=settings.debug)
+    app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+
+    app.include_router(api.router)
+    if settings.app_mode == AppMode.local:
+        app.include_router(admin.router)
 
     def status(db: Session) -> dict:
         journal = db.execute(text("PRAGMA journal_mode")).scalar()
@@ -34,7 +39,9 @@ def create_app() -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request, db: Session = Depends(get_db)):
-        return TEMPLATES.TemplateResponse(request, "index.html", {"info": status(db)})
+        return templates.TemplateResponse(request, "index.html", {
+            "info": status(db), "local": settings.app_mode == AppMode.local,
+        })
 
     return app
 

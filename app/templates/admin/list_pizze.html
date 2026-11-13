@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block title %}Pizze{% endblock %}
+{% block content %}
+{% include "admin/_list_head.html" %}
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Č.</th><th>Názov</th><th>Zloženie</th><th class="num">g</th><th>Alerg.</th><th>Základ</th><th class="num">Cena</th><th>Stav</th></tr></thead>
+  <tbody>
+  {% for item in items %}
+    <tr class="{{ '' if item.available else 'muted' }}">
+      <td>{{ item.number }}</td>
+      <td><a href="/admin/pizze/{{ item.id }}"><strong>{{ item.name }}</strong></a>
+        {% if item.included_extras %}<span class="tag">{{ item.included_extras }} prílohy v cene</span>{% endif %}
+        {% if item.can_fold %}<span class="tag">prekladaná</span>{% endif %}</td>
+      <td class="small">{{ item.ingredients }}</td>
+      <td class="num">{{ item.weight_g or '' }}</td>
+      <td class="small">{{ item.allergens.replace(',', ', ') }}</td>
+      <td class="small">{{ 'smotanový' if item.base == 'smotanovy' else 'paradajkový' }}</td>
+      <td class="num">{{ item.price_cents|eur }}</td>
+      <td>{% include "admin/_toggle.html" %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="empty">Zatiaľ žiadne pizze. Spusti <code>python -m app.seed</code>.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

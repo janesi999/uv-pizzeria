@@ -1,0 +1,48 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ ent.title }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>{{ 'Upraviť' if obj_id else 'Pridať' }} {{ ent.singular }}</h1>
+  <a class="btn" href="/admin/{{ ent.slug }}">← Späť</a>
+</div>
+{% if errors._ %}<p class="alert">{{ errors._ }}</p>{% endif %}
+<form method="post" action="/admin/{{ ent.slug }}/{{ obj_id or 'nova' }}" class="card form">
+  {% for f in ent.fields %}
+  <div class="field {{ 'has-error' if errors[f.name] }}">
+    {% if f.kind == 'bool' %}
+      <label class="check"><input type="checkbox" name="{{ f.name }}" value="1" {{ 'checked' if values[f.name] }}> {{ f.label }}</label>
+    {% else %}
+      <label for="f-{{ f.name }}">{{ f.label }}{% if f.required %} *{% endif %}</label>
+      {% if f.kind == 'textarea' %}
+        <textarea id="f-{{ f.name }}" name="{{ f.name }}" rows="3">{{ values[f.name] }}</textarea>
+      {% elif f.kind == 'select' %}
+        <select id="f-{{ f.name }}" name="{{ f.name }}">
+          {% for val, lab in f.choices %}<option value="{{ val }}" {{ 'selected' if values[f.name] == val }}>{{ lab }}</option>{% endfor %}
+        </select>
+      {% elif f.kind == 'allergens' %}
+        <div class="allergens">
+          {% for num, name in allergens.items() %}
+            <label class="check small"><input type="checkbox" name="{{ f.name }}" value="{{ num }}" {{ 'checked' if num in values[f.name] }}> {{ num }} – {{ name }}</label>
+          {% endfor %}
+        </div>
+      {% else %}
+        <input id="f-{{ f.name }}" name="{{ f.name }}" value="{{ values[f.name] }}"
+               {% if f.kind == 'int' %}inputmode="numeric"{% elif f.kind == 'money' %}inputmode="decimal" placeholder="0,00"{% endif %}
+               {{ 'required' if f.required }}>
+      {% endif %}
+    {% endif %}
+    {% if errors[f.name] %}<div class="error">{{ errors[f.name] }}</div>{% endif %}
+    {% if f.help %}<div class="help">{{ f.help }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="actions">
+    <button type="submit" class="btn primary">Uložiť</button>
+  </div>
+</form>
+{% if obj_id %}
+<form method="post" action="/admin/{{ ent.slug }}/{{ obj_id }}/zmazat" class="danger-zone"
+      onsubmit="return confirm('Naozaj zmazať? Ak je položka len dočasne nedostupná, radšej ju označ ako vypredanú.')">
+  <button type="submit" class="btn danger">Zmazať</button>
+</form>
+{% endif %}
+{% endblock %}
