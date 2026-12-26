@@ -116,10 +116,11 @@ def test_pult_assigns_changes_and_removes(client, seeded, zone, riders):
 
 def test_assign_after_delivery_and_from_done_table(client, seeded, zone, riders):
     o = make(seeded, zone, "dorucena")
-    lst = client.get("/pult/zoznam").text
-    assert 'tr class="needs-courier"' in lst and f'/pult/objednavka/{o.id}/rozvozar' in lst
-    r = client.post(f"/pult/objednavka/{o.id}/rozvozar", data={"courier_id": riders["Peter"].id})
-    assert r.status_code == 200 and 'tr class="needs-courier"' not in r.text
+    done = client.get("/pult/ukoncene").text
+    assert 'tr class="needs-courier"' in done and f'/pult/objednavka/{o.id}/rozvozar' in done
+    assert "1 bez rozvozára" in done
+    r = client.post(f"/pult/objednavka/{o.id}/rozvozar", data={"courier_id": riders["Peter"].id, "view": "done"})
+    assert r.status_code == 200 and 'class="done-list"' in r.text and 'tr class="needs-courier"' not in r.text
     seeded.expire_all()
     assert seeded.get(Order, o.id).courier_id == riders["Peter"].id
 

@@ -14,8 +14,8 @@ from app.config import AppMode, Settings, get_settings
 from app import db_check, web_auth
 from app.db import SessionLocal, engine, get_db
 from app.ratelimit import RateLimiter
-from app.routers import admin, admin_users, api, auth, cas, cloud, kuchyna, live, pult, pwa, rozvoz, vyuctovanie
-from app.services import sync
+from app.routers import admin, admin_customers, admin_users, api, auth, cas, cloud, kuchyna, live, pult, pwa, rozvoz, vyuctovanie
+from app.services import retention, sync
 from app.templating import templates
 
 
@@ -24,14 +24,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
-        task = None
+        tasks = []
         if settings.app_mode == AppMode.local and settings.cloud_url and settings.sync_token:
             client = sync.CloudClient(settings.cloud_url, settings.sync_token)
-            task = asyncio.create_task(sync.run(SessionLocal, client, settings.sync_wait_s))
+            tasks.append(asyncio.create_task(sync.run(SessionLocal, client, settings.sync_wait_s)))
         elif settings.app_mode == AppMode.local and settings.cloud_url:
             logging.getLogger("uvicorn.error").warning("CLOUD_URL je nastavené, ale chýba SYNC_TOKEN – bez cloudu.")
+        if settings.app_mode == AppMode.local and settings.retention_task:
+            tasks.append(asyncio.create_task(retention.run_forever(SessionLocal)))
         yield
-        if task:
+        for task in tasks:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
@@ -44,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(api.router)
     if settings.app_mode == AppMode.cloud:
-        app.state.limits = {"order": RateLimiter(5, 600), "read": RateLimiter(120, 60)}
+        app.state.limits = {"order": RateLimiter(settings.order_rate_limit, 600), "read": RateLimiter(120, 60)}
         app.include_router(cloud.public)
         app.include_router(cloud.sync)
         origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
@@ -60,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(auth.router)
         app.include_router(pwa.router)
         app.include_router(admin_users.router)  # pred admin.router – inak by ho zachytilo /admin/{slug}
+        app.include_router(admin_customers.router)
         app.include_router(admin.router)
         app.include_router(pult.router)
         app.include_router(kuchyna.router)

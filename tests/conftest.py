@@ -3,6 +3,8 @@ import os
 # testy nikdy nesmú použiť cloud z tvojho .env (synchronizácia by bežala na pozadí)
 os.environ["CLOUD_URL"] = ""
 os.environ["SYNC_TOKEN"] = ""
+# čistenie osobných údajov na pozadí pracuje so SessionLocal = TVOJA databáza – v testoch nikdy
+os.environ["RETENTION_TASK"] = "0"
 
 from pathlib import Path
 

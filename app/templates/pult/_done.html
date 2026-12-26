@@ -1,0 +1,33 @@
+{% from "pult/_macros.html" import courier_buttons with context %}
+{# Ukončené objednávky dnešného dňa – stránkované; pri živej aktualizácii sa obnoví tá istá strana. #}
+<div class="done-list" hx-get="/pult/ukoncene?strana={{ page }}" hx-trigger="live-refresh" hx-swap="outerHTML" data-live>
+  {% if error %}<p class="alert">{{ error }}</p>{% endif %}
+  <p class="small">{{ total }} {{ 'objednávka' if total == 1 else 'objednávky' if 1 < total < 5 else 'objednávok' }}
+    {% if pages > 1 %} · strana {{ page }} / {{ pages }}{% endif %}{% if unassigned %} · <strong class="error">{{ unassigned }} bez rozvozára</strong>{% endif %}</p>
+  {% if done %}
+  <div class="tablewrap">
+  <table>
+    <tbody>
+    {% for o in done %}
+      <tr class="{{ 'needs-courier' if o.needs_courier }}">
+        <td><a href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a></td>
+        <td>{{ L.types[o.type] }}</td>
+        <td>{% if o.type != 'osobny_odber' %}{% if o.type == 'rozvoz' and o.address %}{{ o.address }}{% if o.phone %} · {% endif %}{% elif o.table_number %}Stôl {{ o.table_number }}{% if o.phone %} · {% endif %}{% endif %}{% if o.phone %}<a href="tel:{{ o.phone }}">{{ o.phone }}</a>{% endif %}{% endif %}</td>
+        <td>{{ o.pizza_count }} ks</td>
+        <td class="num">{{ o.total_cents|eur }}</td>
+        <td><span class="badge status-{{ o.status }}">{{ L.statuses[o.status] }}</span></td>
+        <td class="small">{{ o.updated_at|hhmm }}</td>
+        <td>{{ courier_buttons(o, couriers, 'done', compact=true, page=page) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if pages > 1 %}
+  <nav class="row pager" aria-label="Stránky">
+    {% if page > 1 %}<button type="button" class="btn sm" hx-get="/pult/ukoncene?strana={{ page - 1 }}" hx-target="closest .done-list" hx-swap="outerHTML">← Novšie</button>{% endif %}
+    {% if page < pages %}<button type="button" class="btn sm" hx-get="/pult/ukoncene?strana={{ page + 1 }}" hx-target="closest .done-list" hx-swap="outerHTML">Staršie →</button>{% endif %}
+  </nav>
+  {% endif %}
+</div>

@@ -7,7 +7,8 @@ from app.services.pricing import ingredient_list
 
 # nastavenia, ktoré smie vidieť verejnosť (web) – nič iné z tabuľky settings sa nezverejní
 PUBLIC_SETTINGS = ("telefon", "otvaracie_hodiny", "zakladna_priprava_min", "kapacita_pece",
-                   "cas_pecenia_min", "manualne_navysenie_min", "web_max_pizz", "web_schvalenie_nad_pizz")
+                   "cas_pecenia_min", "manualne_navysenie_min", "web_max_pizz", "web_schvalenie_nad_pizz",
+                   "anonymizacia_mesiacov", "vymazanie_zakaznikov_mesiacov")  # lehoty sú v informácii o spracovaní
 
 
 def menu_payload(db: Session) -> dict:

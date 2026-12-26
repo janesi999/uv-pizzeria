@@ -51,6 +51,11 @@ DEFINITIONS: list[SettingDef] = [
                "Napr. +20 v piatok večer.", "Odhad času", min=0),
     SettingDef("schvalenie_limit_min", "Upozorniť na neschválenú objednávku po (min)", "int", 10,
                "", "Odhad času", min=1),
+    SettingDef("anonymizacia_mesiacov", "Anonymizovať objednávky po (mesiacoch)", "int", 12,
+               "Vymaže sa meno, telefón, adresa a poznámka; počty a sumy ostanú. Lehotu potvrdiť s majiteľom.",
+               "Osobné údaje", min=1),
+    SettingDef("vymazanie_zakaznikov_mesiacov", "Vymazať zákazníka bez objednávky po (mesiacoch)", "int", 24,
+               "Pri ďalšej objednávke sa mu už nedoplní meno ani adresa.", "Osobné údaje", min=1),
     SettingDef("otvaracie_hodiny", "Otváracie hodiny", "hours", DEFAULT_HOURS, "", "Otváracie hodiny"),
 ]
 BY_KEY = {d.key: d for d in DEFINITIONS}

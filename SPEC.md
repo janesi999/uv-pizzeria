@@ -200,7 +200,21 @@ Po každej etape: funkčné testy (pytest), krátky návod ako to vyskúšať, c
 - Cloud API: rate limiting, validácia vstupov, ochrana proti spamu (overovací SMS kód).
 - Spojenie lokálny server ↔ cloud cez HTTPS s tajným tokenom.
 - PIN kódy uložené len ako hash.
+- **Uchovávanie osobných údajov** (lokálny server, automaticky raz denne, lehoty nastaviteľné v admine; *lehoty potvrdiť s majiteľom*):
+  - **objednávky a sumy** sa uchovávajú natrvalo (vyúčtovanie, štatistiky);
+  - pri objednávkach starších ako **12 mesiacov** sa vymaže meno, telefón, adresa a poznámka (anonymizácia; počty, pizze a sumy ostanú);
+  - **zákazník**, ktorý neobjednal **24 mesiacov**, sa vymaže celý (pri ďalšej objednávke sa mu už nedoplní adresa);
+  - v admine možnosť vymazať konkrétneho zákazníka hneď (na jeho žiadosť) – jeho objednávky sa anonymizujú;
+  - cloud drží doručené webové objednávky najviac 48 hodín;
+  - lehoty uviesť aj v informácii o spracovaní osobných údajov na webe.
 - GitHub repozitár pri bezplatných GitHub Pages musí byť verejný → **žiadne heslá, tokeny ani reálne údaje zákazníkov v repozitári**.
+
+## 10a. Výkon a vyťaženie
+
+- Systém musí zvládnuť **letnú špičku 500 pízz za deň** (cca 200–250 objednávok, v najrušnejšej hodine 60–80 pízz) bez spomalenia pultu, kuchyne a webu.
+- Zoznamy na pulte a v kuchyni ukazujú len aktuálne objednávky; ukončené dnes sú zbalené a pri veľkom počte stránkované.
+- Odhad času musí pri plnej rúre rásť realisticky (kapacita pece a čas pečenia v nastaveniach).
+- Na overenie slúži **záťažový test** (skript, ktorý vygeneruje 500 pízz za deň vrátane špičky a skontroluje rýchlosť pultu, kuchyne, vyúčtovania a webu).
 
 ## 11. Otvorené otázky
 

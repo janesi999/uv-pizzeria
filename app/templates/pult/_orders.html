@@ -24,9 +24,8 @@
       </header>
       <div class="who">
         {% if o.type == 'na_mieste' %}{% if o.table_number %}<strong>Stôl {{ o.table_number }}</strong>{% endif %}{% endif %}
-        {% if o.name %}<strong>{{ o.name }}</strong>{% endif %}
-        {% if o.phone %}<a href="tel:{{ o.phone }}">{{ o.phone }}</a>{% endif %}
-        {% if o.type == 'rozvoz' %}<div class="addr">{{ o.address }}{% if o.zone_name %} · {{ o.zone_name }}{% endif %}</div>{% endif %}
+        {% if o.type == 'rozvoz' and o.address %}<strong class="addr">{{ o.address }}</strong>{% if o.zone_name %} <small>· {{ o.zone_name }}</small>{% endif %}<br>{% endif %}
+        {% if o.phone and o.type != 'osobny_odber' %}<a href="tel:{{ o.phone }}">{{ o.phone }}</a>{% endif %}
       </div>
       <div class="items">{% for i in o.items %}{{ item_line(i) }}{% endfor %}</div>
       {% if o.note %}<div class="order-note">Poznámka: {{ o.note }}</div>{% endif %}
@@ -42,27 +41,3 @@
   </div>
 </section>
 {% endfor %}
-
-{% if done %}
-<section class="status-group done">
-  <h2>Ukončené dnes <small>({{ done|length }})</small></h2>
-  <div class="tablewrap">
-  <table>
-    <tbody>
-    {% for o in done %}
-      <tr class="{{ 'needs-courier' if o.needs_courier }}">
-        <td><a href="/pult/objednavka/{{ o.id }}">#{{ o.daily_number }}</a></td>
-        <td>{{ L.types[o.type] }}</td>
-        <td>{{ o.name or (('Stôl ' ~ o.table_number) if o.table_number else '') }}</td>
-        <td>{{ o.pizza_count }} ks</td>
-        <td class="num">{{ o.total_cents|eur }}</td>
-        <td><span class="badge status-{{ o.status }}">{{ L.statuses[o.status] }}</span></td>
-        <td class="small">{{ o.updated_at|hhmm }}</td>
-        <td>{{ courier_buttons(o, couriers, 'list', compact=true) }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-</section>
-{% endif %}

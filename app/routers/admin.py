@@ -107,7 +107,7 @@ ENTITIES: dict[str, Entity] = {
     ),
 }
 
-NAV = [(e.slug, e.title) for e in ENTITIES.values()] + [("pouzivatelia", "Používatelia"), ("nastavenia", "Nastavenia"),
+NAV = [(e.slug, e.title) for e in ENTITIES.values()] + [("pouzivatelia", "Používatelia"), ("zakaznici", "Zákazníci"), ("nastavenia", "Nastavenia"),
                                                      ("../vyuctovanie", "Vyúčtovanie"), ("../pult", "→ Pult"), ("../kuchyna", "→ Kuchyňa")]
 
 

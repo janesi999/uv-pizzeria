@@ -1170,36 +1170,43 @@
    "po": {
     "open": "10:00",
     "close": "22:45",
+    "last": "22:44",
     "closed": false
    },
    "ut": {
     "open": "10:00",
     "close": "22:45",
+    "last": "22:44",
     "closed": false
    },
    "st": {
     "open": "10:00",
     "close": "22:45",
+    "last": "22:44",
     "closed": false
    },
    "stv": {
     "open": "10:00",
     "close": "22:45",
+    "last": "22:44",
     "closed": false
    },
    "pi": {
     "open": "10:00",
     "close": "23:45",
+    "last": "22:44",
     "closed": false
    },
    "so": {
     "open": "10:00",
     "close": "22:45",
+    "last": "22:44",
     "closed": false
    },
    "ne": {
     "open": "11:00",
     "close": "22:45",
+    "last": "22:44",
     "closed": false
    }
   },
@@ -1207,8 +1214,10 @@
   "kapacita_pece": 6,
   "cas_pecenia_min": 8,
   "manualne_navysenie_min": 0,
-  "web_max_pizz": 10,
-  "web_schvalenie_nad_pizz": 5
+  "web_max_pizz": 15,
+  "web_schvalenie_nad_pizz": 5,
+  "anonymizacia_mesiacov": 12,
+  "vymazanie_zakaznikov_mesiacov": 24
  },
- "generated_at": "2026-11-13T23:20+01:00"
+ "generated_at": "2026-11-14T00:09+01:00"
 }

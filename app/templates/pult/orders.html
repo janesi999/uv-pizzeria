@@ -7,6 +7,14 @@
 <div id="orders" hx-get="/pult/zoznam" hx-trigger="live-refresh, every 30s" hx-swap="innerHTML" data-live>
   {% include "pult/_orders.html" %}
 </div>
+
+{# ukončené: zbalené, načítajú sa až po rozbalení (SPEC 10a) #}
+<details class="status-group done" id="done-box">
+  <summary><h2>Ukončené dnes <small>({{ done_count }})</small></h2></summary>
+  <div class="done-list" hx-get="/pult/ukoncene" hx-trigger="intersect once" hx-swap="outerHTML">
+    <p class="small">Načítavam…</p>
+  </div>
+</details>
 <script>
   // potvrdenie po uložení novej objednávky (?nova=12)
   const n = new URLSearchParams(location.search).get('nova');

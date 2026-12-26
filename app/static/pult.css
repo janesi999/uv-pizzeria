@@ -178,3 +178,11 @@ body.live-offline .topbar { box-shadow: inset 0 -3px 0 var(--err); }
 .couriers.compact .courier { min-height: 34px; min-width: 34px; padding: 0 .5rem; }
 .order-card.needs-courier { box-shadow: 0 0 0 3px var(--err) inset; }
 tr.needs-courier td { background: var(--err-bg); }
+
+/* ukončené – zbalené */
+details.done > summary { cursor: pointer; list-style: none; }
+details.done > summary::-webkit-details-marker { display: none; }
+details.done > summary h2 { display: inline-flex; gap: .4rem; align-items: center; }
+details.done > summary h2::before { content: "▸"; transition: transform .15s; }
+details.done[open] > summary h2::before { transform: rotate(90deg); }
+.pager { margin-top: .5rem; }

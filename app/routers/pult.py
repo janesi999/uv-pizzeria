@@ -31,20 +31,36 @@ def _load(db: Session, order_id: str) -> Order:
     return order
 
 
-def _today_orders(db: Session) -> tuple[list[Order], list[Order]]:
+DONE_PAGE = 25
+
+
+def _active_orders(db: Session) -> list[Order]:
+    return db.query(Order).options(selectinload(Order.items).selectinload(OrderItem.mods)) \
+        .filter(Order.status.in_(ACTIVE_STATUSES)).order_by(Order.created_at).all()
+
+
+def _done_query(db: Session):
     start, end = timing.today_bounds_utc(db)
-    q = db.query(Order).options(selectinload(Order.items).selectinload(OrderItem.mods))
-    active = q.filter(Order.status.in_(ACTIVE_STATUSES)).order_by(Order.created_at).all()
-    done = q.filter(Order.status.in_(FINAL_STATUSES), Order.created_at >= start, Order.created_at < end) \
-            .order_by(Order.updated_at.desc()).all()
-    return active, done
+    return db.query(Order).filter(Order.status.in_(FINAL_STATUSES), Order.created_at >= start, Order.created_at < end)
+
+
+def _done_ctx(db: Session, page: int, error: str | None = None) -> dict:
+    q = _done_query(db)
+    total = q.count()
+    pages = max(1, -(-total // DONE_PAGE))
+    page = min(max(1, page), pages)
+    done = q.options(selectinload(Order.items)).order_by(Order.updated_at.desc()) \
+        .offset((page - 1) * DONE_PAGE).limit(DONE_PAGE).all()
+    unassigned = q.filter(Order.type == "rozvoz", Order.courier_id.is_(None), Order.status == "dorucena").count()
+    return {"done": done, "page": page, "pages": pages, "total": total, "unassigned": unassigned, "L": LABELS,
+            "couriers": couriers.active_couriers(db), "error": error}
 
 
 def _list_ctx(db: Session) -> dict:
-    active, done = _today_orders(db)
+    active = _active_orders(db)
     groups = [(s, [o for o in active if o.status == s]) for s in ACTIVE_STATUSES]
     overdue = order_svc.overdue_approvals(db, active)
-    return {"groups": groups, "done": done, "L": LABELS, "next_statuses": order_svc.pult_actions,
+    return {"groups": groups, "L": LABELS, "next_statuses": order_svc.pult_actions,
             "overdue": overdue, "overdue_ids": {o.id for o in overdue}, "now": now_utc(),
             "couriers": couriers.active_couriers(db)}
 
@@ -53,7 +69,13 @@ def _list_ctx(db: Session) -> dict:
 
 @router.get("", response_class=HTMLResponse)
 def orders_page(request: Request, db: Session = Depends(get_db)):
-    return templates.TemplateResponse(request, "pult/orders.html", _list_ctx(db))
+    return templates.TemplateResponse(request, "pult/orders.html", {**_list_ctx(db), "done_count": _done_query(db).count()})
+
+
+@router.get("/ukoncene", response_class=HTMLResponse)
+def done_partial(request: Request, strana: int = 1, db: Session = Depends(get_db)):
+    """Ukončené dnešné objednávky po stranách (načíta sa až po rozbalení)."""
+    return templates.TemplateResponse(request, "pult/_done.html", _done_ctx(db, strana))
 
 
 @router.get("/zoznam", response_class=HTMLResponse)
@@ -133,6 +155,7 @@ def proposal_answer(order_id: str, answer: str, request: Request, view: str = Fo
 
 @router.post("/objednavka/{order_id}/rozvozar", response_class=HTMLResponse)
 def assign_courier(order_id: str, request: Request, courier_id: str = Form(""), view: str = Form("list"),
+                   page: int = Form(1),
                    db: Session = Depends(get_db), user: User = Depends(require(*PULT_ROLES))):
     """Priradiť / zmeniť / odobrať rozvozára – kedykoľvek, aj po doručení (SPEC 4.1)."""
     order = _load(db, order_id)
@@ -141,6 +164,8 @@ def assign_courier(order_id: str, request: Request, courier_id: str = Form(""), 
         db.commit()
     except (couriers.CourierError, ValueError) as e:
         db.rollback()
+        if view == "done":
+            return templates.TemplateResponse(request, "pult/_done.html", _done_ctx(db, page, str(e)))
         if view == "list":
             return templates.TemplateResponse(request, "pult/_orders.html", {**_list_ctx(db), "error": str(e)})
         raise HTTPException(409, str(e))
@@ -149,6 +174,8 @@ def assign_courier(order_id: str, request: Request, courier_id: str = Form(""), 
         return HTMLResponse("", headers={"HX-Redirect": f"/pult/objednavka/{order_id}"})
     if view == "vyuctovanie":
         return HTMLResponse("", headers={"HX-Refresh": "true"})
+    if view == "done":
+        return templates.TemplateResponse(request, "pult/_done.html", _done_ctx(db, page))
     return templates.TemplateResponse(request, "pult/_orders.html", _list_ctx(db))
 
 

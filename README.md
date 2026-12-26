@@ -131,6 +131,26 @@ Ako to funguje:
 - **Pracovný deň:** pri zatváraní po polnoci patria objednávky do hodiny po zatvorení k predošlému dňu
   (vyúčtovanie, zoznam na pulte, číslovanie objednávok).
 
+## Osobné údaje (SPEC 10)
+
+- Lokálny server raz denne automaticky **anonymizuje objednávky staršie ako 12 mesiacov** (meno, telefón,
+  adresa, poznámka; sumy a počty ostanú) a **vymaže zákazníkov, ktorí 24 mesiacov neobjednali**.
+  Lehoty sú v Admin → Nastavenia → Osobné údaje (*potvrdiť s majiteľom*).
+- **Admin → Zákazníci:** vyhľadanie, **Vymazať zákazníka** (na jeho žiadosť – jeho objednávky sa anonymizujú)
+  a **Spustiť čistenie teraz**.
+- Cloud maže doručené webové objednávky po 48 h. Lehoty sú uvedené aj v informácii o spracovaní údajov na webe.
+
+## Záťažový test (SPEC 10a)
+
+```bash
+python tools/zataz.py              # 90 dní histórie + dnešok 500 pízz (špička 80/h), ~30 s
+python tools/zataz.py --dni 400    # s ročnou históriou
+```
+
+Pracuje len s dočasnými databázami. Spustí skutočný lokálny server aj cloud, zmeria pult, kuchyňu,
+rozvozára, vyúčtovanie, admin a cloud – jednotlivo aj v špičke (6 zariadení naraz) – a porovná s limitmi.
+**Pustite ho aj na mini PC v pizzerii**, ten môže byť pomalší ako vývojový počítač.
+
 ## Prihlásenie a roly
 
 | Rola | Vidí |

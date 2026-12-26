@@ -1,0 +1,57 @@
+{% extends "admin/base.html" %}
+{% block title %}Zákazníci{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Zákazníci <small>({{ total }})</small></h1>
+  <form method="get" action="/admin/zakaznici" class="row">
+    <input type="search" name="q" value="{{ q }}" placeholder="Telefón alebo meno" aria-label="Hľadať zákazníka">
+    <button class="btn" type="submit">Hľadať</button>
+  </form>
+</div>
+
+{% if ok.startswith('vymazany') %}<p class="notice">Zákazník vymazaný, anonymizovaných objednávok: {{ ok.split('-')[1] }}.</p>{% endif %}
+{% if ok == 'cistenie' %}<p class="notice">Čistenie prebehlo: anonymizovaných objednávok {{ last_run.anonymized_orders }},
+  vymazaných zákazníkov {{ last_run.deleted_customers }}.</p>{% endif %}
+
+<section class="card">
+  <h2>Uchovávanie osobných údajov</h2>
+  <p>Objednávky staršie ako <strong>{{ anon_m }} mesiacov</strong> sa anonymizujú (meno, telefón, adresa, poznámka),
+     zákazník bez objednávky <strong>{{ del_m }} mesiacov</strong> sa vymaže. Beží automaticky raz denne;
+     lehoty sa menia v <a href="/admin/nastavenia">Nastaveniach</a>.</p>
+  <p class="small">Naposledy: {{ last_run.ran_at.replace('T', ' ') if last_run else 'ešte nebežalo' }}
+    {% if last_run %}· anonymizované {{ last_run.anonymized_orders }}, vymazaní {{ last_run.deleted_customers }}{% endif %}</p>
+  <form method="post" action="/admin/zakaznici/cistenie"><button class="btn" type="submit">Spustiť čistenie teraz</button></form>
+</section>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Telefón</th><th>Meno</th><th>Posledná adresa</th><th class="num">Objednávky</th><th>Posledná</th><th></th></tr></thead>
+  <tbody>
+  {% for c, n, last in rows %}
+    <tr>
+      <td>{{ c.phone }}</td>
+      <td>{{ c.name }}</td>
+      <td>{{ c.last_address }}</td>
+      <td class="num">{{ n or 0 }}</td>
+      <td class="small">{{ last|dmhm if last else '—' }}</td>
+      <td>
+        <form method="post" action="/admin/zakaznici/{{ c.id }}/vymazat"
+              onsubmit="return confirm('Vymazať zákazníka {{ c.phone }}? Jeho objednávky sa anonymizujú (sumy ostanú). Nedá sa vrátiť.')">
+          <button class="btn danger" type="submit">Vymazať zákazníka</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="empty">Žiadni zákazníci{{ ' pre „' ~ q ~ '“' if q }}.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pages > 1 %}
+<nav class="row" aria-label="Stránky">
+  {% if page > 1 %}<a class="btn" href="?q={{ q|urlencode }}&strana={{ page - 1 }}">← Novší</a>{% endif %}
+  <span class="small">strana {{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a class="btn" href="?q={{ q|urlencode }}&strana={{ page + 1 }}">Starší →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

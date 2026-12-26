@@ -140,6 +140,10 @@
       <p class="text-stone-700">Meno, telefón a adresu použijeme len na vybavenie a doručenie vašej objednávky
         (a na SMS o jej stave). Neposielame ich tretím stranám okrem SMS brány a nepoužívame ich na reklamu.
         Na požiadanie (telefonicky) vaše údaje vymažeme.</p>
+      <p class="mt-2 text-stone-700" x-show="settings">Ako dlho údaje držíme: pri objednávke meno, telefón, adresu a poznámku
+        vymažeme po <strong x-text="settings?.anonymizacia_mesiacov"></strong> mesiacoch (suma objednávky ostáva kvôli účtovníctvu);
+        ak u nás <strong x-text="settings?.vymazanie_zakaznikov_mesiacov"></strong> mesiacov neobjednáte, vymažeme aj uložený kontakt.
+        Na našom serveri pre web je objednávka najviac 48 hodín.</p>
       <p class="mt-2 text-stone-500" x-show="config.demo">V testovacej verzii sa údaje nikam neodosielajú – zostávajú len vo vašom prehliadači.</p>
     </div>
   </section>

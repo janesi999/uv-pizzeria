@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     # len lokálny server: adresa cloudu, napr. http://127.0.0.1:9000 (prázdne = bez cloudu)
     cloud_url: str = ""
     sync_wait_s: int = 15
+    # lokálny server: raz denne anonymizácia / mazanie osobných údajov (SPEC 10); testy ju vypínajú
+    retention_task: bool = True
+    # cloud: max. webových objednávok z jednej IP za 10 minút (záťažový test ho zvyšuje)
+    order_rate_limit: int = 5
     # len cloud: z ktorých stránok smie web volať API (CORS), čiarkou oddelené / regulárny výraz
     cors_origins: str = ""
     cors_origin_regex: str = ""
